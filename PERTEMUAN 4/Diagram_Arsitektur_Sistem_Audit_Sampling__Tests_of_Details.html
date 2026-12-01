@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Arsitektur Sistem &amp; Alur Audit Sampling (Bab 17 — Arens, Elder, &amp; Beasley)</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces — Carbon */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --on-tertiary-container: #0e4a1f;
+      --error: #da1e28;
+      --on-error: #ffffff;
+      --error-container: #fff1f1;
+      --on-error-container: #750e13;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-2-container: #e8daff;
+      --data-3: #005d5d;
+      --data-3-container: #d9fbfb;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #8a5600;
+      --warning-container: #fcf4d6;
+      --focus: #0f62fe;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --accent-bar: 3px solid var(--primary);
+
+      /* Narrative Type Scale */
+      --display-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.125rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.15vw, 1.0625rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Carbon Typography & Shared Treatments */
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 var(--space-md) 0;
+      color: var(--on-surface);
+    }
+    .display-headline strong,
+    .section-headline strong {
+      font-weight: 600;
+    }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+
+    .sub-headline {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+
+    .prose-lead {
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+      font-size: var(--body-size);
+      line-height: 1.6;
+    }
+
+    .prose-body {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    .section-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    /* Header & KPI Anchor Strip */
+    .hero-block {
+      border-top: 4px solid var(--on-surface);
+      padding-top: var(--space-lg);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-lg);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-size: 1.5rem;
+      font-weight: 400;
+      color: var(--on-surface);
+      line-height: 1.2;
+    }
+    .kpi-helper {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Tags & Badges (Carbon: only tags get --rounded-full) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .tag.tag-nonstat { background: var(--data-3-container); color: var(--data-3); }
+    .tag.tag-mus { background: var(--primary-container); color: var(--on-primary-container); }
+    .tag.tag-var { background: var(--data-2-container); color: var(--data-2); }
+    .tag.tag-pass { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+    .tag.tag-fail { background: var(--error-container); color: var(--on-error-container); }
+    .tag.tag-warn { background: var(--warning-container); color: var(--warning); }
+
+    /* Carbon Buttons (square corners, 40px/44px min touch target) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-bottom: 2px solid transparent;
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-ghost.is-active {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Inputs & Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-input,
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      height: 44px;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: none;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-md);
+      width: 100%;
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+    }
+    .carbon-input:focus,
+    .carbon-select:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+    .carbon-range {
+      width: 100%;
+      accent-color: var(--primary);
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    /* Section 1: Architecture Diagram & Adjacent Inspector */
+    .arch-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-bottom: var(--rule);
+    }
+    .arch-toolbar-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .arch-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-md);
+      align-items: start;
+      margin-top: var(--space-md);
+    }
+
+    .diagram-viewport {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .arch-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-height: 520px;
+    }
+
+    /* SVG Styles using Carbon tokens ONLY */
+    .svg-zone-bg {
+      fill: var(--surface-container);
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-zone-bg-loop {
+      fill: var(--error-container);
+      stroke: var(--error);
+      stroke-width: 1;
+      stroke-dasharray: 4 3;
+    }
+    .svg-zone-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--on-surface-variant);
+      letter-spacing: 0.08em;
+    }
+    .svg-zone-label-err {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--on-error-container);
+      letter-spacing: 0.08em;
+    }
+
+    .arch-node {
+      cursor: pointer;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .arch-node .node-box {
+      fill: var(--background);
+      stroke: var(--outline);
+      stroke-width: 1.25;
+      transition: stroke var(--dur-micro) var(--ease-out),
+                  fill var(--dur-micro) var(--ease-out),
+                  stroke-width var(--dur-micro) var(--ease-out);
+    }
+    .arch-node:hover .node-box,
+    .arch-node:focus-visible .node-box {
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .arch-node.is-selected .node-box {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+    .arch-node.is-dimmed {
+      opacity: 0.22;
+    }
+    .arch-node .node-bar-primary { fill: var(--primary); }
+    .arch-node .node-bar-nonstat { fill: var(--data-3); }
+    .arch-node .node-bar-mus { fill: var(--data-1); }
+    .arch-node .node-bar-var { fill: var(--data-2); }
+    .arch-node .node-bar-pass { fill: var(--tertiary); }
+    .arch-node .node-bar-fail { fill: var(--error); }
+    .arch-node .node-bar-neutral { fill: var(--on-surface); }
+
+    .arch-node .node-box-pass {
+      fill: var(--tertiary-container);
+      stroke: var(--tertiary);
+      stroke-width: 1.5;
+    }
+    .arch-node .node-box-fail {
+      fill: var(--error-container);
+      stroke: var(--error);
+      stroke-width: 1.5;
+    }
+    .arch-node .node-box-gate {
+      fill: var(--warning-container);
+      stroke: var(--warning);
+      stroke-width: 1.75;
+    }
+
+    .svg-code {
+      font-family: var(--font-label);
+      font-size: 10px;
+      font-weight: 600;
+      fill: var(--on-surface-variant);
+      letter-spacing: 0.05em;
+    }
+    .svg-title {
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-sub {
+      font-family: var(--font-body);
+      font-size: 10.5px;
+      font-weight: 400;
+      fill: var(--on-surface-variant);
+    }
+    .svg-mono-val {
+      font-family: var(--font-label);
+      font-size: 10.5px;
+      font-weight: 500;
+      fill: var(--on-surface);
+    }
+
+    .flow-edge {
+      fill: none;
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      transition: opacity var(--dur-short) var(--ease-out),
+                  stroke var(--dur-short) var(--ease-out);
+    }
+    .flow-edge.edge-primary {
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .flow-edge.edge-nonstat {
+      stroke: var(--data-3);
+      stroke-width: 2;
+    }
+    .flow-edge.edge-mus {
+      stroke: var(--data-1);
+      stroke-width: 2;
+    }
+    .flow-edge.edge-var {
+      stroke: var(--data-2);
+      stroke-width: 2;
+    }
+    .flow-edge.edge-pass {
+      stroke: var(--tertiary);
+      stroke-width: 2;
+    }
+    .flow-edge.edge-loop {
+      stroke: var(--error);
+      stroke-width: 2;
+      stroke-dasharray: 6 4;
+    }
+    .flow-edge.is-dimmed {
+      opacity: 0.16;
+    }
+    .edge-label-bg {
+      fill: var(--background);
+    }
+    .edge-label {
+      font-family: var(--font-label);
+      font-size: 9.5px;
+      font-weight: 600;
+      fill: var(--on-surface-variant);
+    }
+    .edge-label.is-err { fill: var(--error); }
+    .edge-label.is-pass { fill: var(--tertiary); }
+    .edge-label.is-primary { fill: var(--primary); }
+
+    /* Inspector Panel */
+    .inspector-panel {
+      background: var(--surface-container);
+      border-top: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .inspector-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .inspector-card {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+    .inspector-matrix {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .method-pill-block {
+      background: var(--background);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .method-pill-block.m-nonstat { border-left-color: var(--data-3); }
+    .method-pill-block.m-mus { border-left-color: var(--data-1); }
+    .method-pill-block.m-var { border-left-color: var(--data-2); }
+
+    /* Section 2: ARO & ARIA Risk Engine */
+    .split-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .risk-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .formula-bar {
+      background: var(--background);
+      border: var(--rule);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .formula-expr {
+      font-family: var(--font-label);
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .propagation-track {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-xs);
+      margin: var(--space-md) 0;
+    }
+    .prop-node {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .prop-node.is-highlight {
+      border-bottom: var(--indicator);
+    }
+    .prop-val {
+      font-family: var(--font-label);
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .bar-meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .bar-meter-row {
+      display: grid;
+      grid-template-columns: minmax(0, 170px) minmax(0, 1fr) 72px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .bar-track {
+      height: 16px;
+      background: var(--surface-container-high);
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .bar-fill.fill-aro { background: var(--data-3); }
+    .bar-fill.fill-aria { background: var(--primary); }
+    .bar-fill.fill-sample { background: var(--data-2); }
+
+    /* Tables (Carbon: zebra gray 10, mono uppercase header on gray 20, no vertical lines) */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline);
+    }
+    table.carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    table.carbon-table tbody tr:nth-child(even) td {
+      background: var(--surface-container);
+    }
+    table.carbon-table .num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Section 3: Lab Evaluasi 3 Metode & Loop Keberterimaan (Sequential Narrative Stack) */
+    .lab-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+    .lab-method-card {
+      border-top: 3px solid var(--primary);
+      padding-top: var(--space-md);
+    }
+    .lab-method-card.is-nonstat { border-top-color: var(--data-3); }
+    .lab-method-card.is-var { border-top-color: var(--data-2); }
+
+    /* Notification / Decision Strip */
+    .decision-banner {
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-left: 4px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-top: var(--space-md);
+    }
+    .decision-banner.is-accepted {
+      background: var(--tertiary-container);
+      border-left-color: var(--tertiary);
+    }
+    .decision-banner.is-rejected {
+      background: var(--error-container);
+      border-left-color: var(--error);
+    }
+    .decision-banner.is-caution {
+      background: var(--warning-container);
+      border-left-color: var(--warning);
+    }
+
+    .loop-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .loop-action-card {
+      background: var(--background);
+      border: var(--rule);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .loop-action-card.is-recommended {
+      border-left-color: var(--error);
+    }
+
+    /* Confidence Interval Visual */
+    .ci-viz-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    /* Collapsible Details */
+    details.carbon-details {
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      background: var(--background);
+    }
+    details.carbon-details summary {
+      cursor: pointer;
+      padding: var(--space-md);
+      font-weight: 600;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+      background: var(--surface-container);
+    }
+    details.carbon-details summary:hover {
+      background: var(--surface-container-high);
+    }
+    .details-body {
+      padding: var(--space-md);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 900px) {
+      .arch-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .arch-svg {
+        min-width: 820px;
+      }
+      .bar-meter-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- HEADER / OPENING FRAMING -->
+    <header class="hero-block">
+      <span class="mono-label">Bab 17 · Arens, Elder, &amp; Beasley (Edisi ke-18) · Metodologi Pengujian Saldo</span>
+      <h1 class="display-headline">Arsitektur Sistem &amp; Alur <strong>Audit Sampling</strong> untuk Tests of Details of Balances</h1>
+      <p class="prose-lead">
+        Berbeda dengan Bab 15 yang mengukur tingkat penyimpangan (<em>exception rate</em>) atas transaksi dan pengendalian, Bab 17 berfokus pada <strong>salah saji moneter (dolar)</strong> untuk memutuskan apakah saldo akhir akun disajikan secara wajar. Peta interaktif ini memodelkan keseluruhan arsitektur 14 langkah audit sampling, percabangan tiga metode (Nonstatistik, Monetary Unit Sampling, dan Variables Sampling), propagasi risiko ARO menuju ARIA, serta loop keputusan keberterimaan populasi.
+      </p>
+
+      <div class="kpi-strip">
+        <div class="kpi-tile is-primary">
+          <span class="mono-label">Arsitektur Metodologi</span>
+          <span class="kpi-value">14 Langkah · 3 Fase</span>
+          <span class="kpi-helper">Rencana (1–9), Seleksi &amp; Uji (10–11), Evaluasi (12–14)</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Percabangan Metode</span>
+          <span class="kpi-value">3 Jalur Evaluasi</span>
+          <span class="kpi-helper">Nonstatistik Berstrata · MUS (PPS) · Variables Sampling</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Interaksi Risiko Inti</span>
+          <span class="kpi-value">ARO ↔ CR → ARIA</span>
+          <span class="kpi-helper">Menghubungkan pengujian pengendalian Fase II ke saldo Fase III</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Gerbang Keputusan Akhir</span>
+          <span class="kpi-value">Proyeksi / UMB ≤ TM</span>
+          <span class="kpi-helper">Penolakan memicu 6 opsi tindakan &amp; loop perluasan sampel</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: INTERACTIVE SYSTEM ARCHITECTURE DIAGRAM -->
+    <section aria-labelledby="sec-arch-title">
+      <div class="section-header">
+        <span class="mono-label">Bagian 01 · Blueprint Arsitektur Proses &amp; Percabangan</span>
+        <h2 id="sec-arch-title" class="section-headline">Peta Alur Sistem: Dari <strong>Penilaian Risiko</strong> hingga <strong>Loop Keberterimaan Populasi</strong></h2>
+        <p class="prose-lead">
+          Gunakan filter metode dan skenario di bawah ini untuk menyorot jalur eksekusi spesifik. Klik simpul mana pun pada diagram untuk memeriksa rumus, aturan standar, dan contoh kasus dari buku teks (Hillsburg Hardware, Tabel 17-1, dan Hart Lumber).
+        </p>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="arch-toolbar">
+        <div class="arch-toolbar-group">
+          <span class="mono-label">Filter Percabangan Metode</span>
+          <div class="btn-row" role="group" aria-label="Filter metode sampling">
+            <button type="button" class="btn btn-ghost is-active" id="filter-all" onclick="setMethodFilter('all')">Semua Metode</button>
+            <button type="button" class="btn btn-ghost" id="filter-nonstat" onclick="setMethodFilter('nonstat')">Nonstatistik</button>
+            <button type="button" class="btn btn-ghost" id="filter-mus" onclick="setMethodFilter('mus')">Monetary Unit Sampling (MUS)</button>
+            <button type="button" class="btn btn-ghost" id="filter-var" onclick="setMethodFilter('var')">Variables Sampling</button>
+          </div>
+        </div>
+        <div class="arch-toolbar-group">
+          <span class="mono-label">Simulasi Skenario Alur</span>
+          <div class="btn-row" role="group" aria-label="Simulasi skenario alur">
+            <button type="button" class="btn btn-ghost is-active" id="scen-normal" onclick="setScenarioMode('normal')">Alur Standar</button>
+            <button type="button" class="btn btn-ghost" id="scen-weak" onclick="setScenarioMode('weak')">Pengendalian Lemah (ARO = 100%)</button>
+            <button type="button" class="btn btn-ghost" id="scen-reject" onclick="setScenarioMode('reject')">Populasi Ditolak → Loop</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagram + Inspector Workspace -->
+      <div class="arch-workspace">
+        <div class="diagram-viewport" aria-label="Diagram Arsitektur Metodologi Audit Sampling Bab 17">
+          <svg class="arch-svg" viewBox="0 0 1080 880" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="svg-arch-desc">
+            <title id="svg-arch-desc">Diagram Arsitektur Metodologi Audit Sampling Tests of Details of Balances</title>
+            <defs>
+              <marker id="arrow-neutral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--outline)"/>
+              </marker>
+              <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)"/>
+              </marker>
+              <marker id="arrow-nonstat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-3)"/>
+              </marker>
+              <marker id="arrow-var" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-2)"/>
+              </marker>
+              <marker id="arrow-pass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--tertiary)"/>
+              </marker>
+              <marker id="arrow-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--error)"/>
+              </marker>
+            </defs>
+
+            <!-- ZONA 0: HULU RISIKO -->
+            <rect x="12" y="12" width="1056" height="142" class="svg-zone-bg"/>
+            <text x="24" y="32" class="svg-zone-label">ZONA 0 · INPUT RISIKO HULU (FASE I &amp; II → FASE III) · INTERAKSI ARO, CR, &amp; ARIA</text>
+
+            <!-- ZONA 1: FASE 1 PERENCANAAN -->
+            <rect x="12" y="168" width="1056" height="292" class="svg-zone-bg"/>
+            <text x="24" y="188" class="svg-zone-label">ZONA 1 · FASE 1 PERENCANAAN SAMPEL (LANGKAH 1–9) &amp; PERCABANGAN TIGA METODE</text>
+
+            <!-- ZONA 2: FASE 2 & FASE 3 AWAL -->
+            <rect x="12" y="474" width="1056" height="118" class="svg-zone-bg"/>
+            <text x="24" y="494" class="svg-zone-label">ZONA 2 · FASE 2 EKSEKUSI &amp; FASE 3 GENERALISASI (LANGKAH 10–13)</text>
+
+            <!-- ZONA 3: KEBERTERIMAAN & LOOP -->
+            <rect x="12" y="606" width="1056" height="262" class="svg-zone-bg"/>
+            <text x="24" y="626" class="svg-zone-label">ZONA 3 · LANGKAH 14 GERBANG KEBERTERIMAAN POPULASI &amp; LOOP TINDAKAN KOREKTIF</text>
+            <rect x="24" y="732" width="1032" height="104" class="svg-zone-bg-loop"/>
+            <text x="36" y="750" class="svg-zone-label-err">LOOP EVALUASI PENOLAKAN POPULASI — 6 OPSI TINDAKAN AUDITOR (HAL. 618–620)</text>
+
+            <!-- ORTHOGONAL CONNECTORS -->
+            <!-- Zone 0 horizontal flow -->
+            <path d="M 206 86 L 236 86" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak"/>
+            <path d="M 464 86 L 494 86" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak"/>
+            <path d="M 762 86 L 792 86" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak"/>
+
+            <!-- Zone 0 -> Zone 1 (ARIA feeds Steps 6-7 & 8-9) -->
+            <path d="M 924 128 L 924 198" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak"/>
+            <path d="M 115 128 L 115 198" class="flow-edge" marker-end="url(#arrow-neutral)" data-methods="all" data-scen="normal"/>
+
+            <!-- Zone 1 Shared Steps 1-4 -> 6-7 -->
+            <path d="M 490 230 L 520 230" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak"/>
+
+            <!-- Branching out from shared plan to 3 method lanes -->
+            <path d="M 280 262 L 280 274 L 186 274 L 186 288" class="flow-edge edge-nonstat" marker-end="url(#arrow-nonstat)" data-methods="nonstat" data-scen="normal"/>
+            <path d="M 540 262 L 540 288" class="flow-edge edge-mus" marker-end="url(#arrow-primary)" data-methods="mus" data-scen="normal,weak"/>
+            <path d="M 800 262 L 800 274 L 892 274 L 892 288" class="flow-edge edge-var" marker-end="url(#arrow-var)" data-methods="var" data-scen="normal"/>
+
+            <!-- Method lanes -> Step 10 (Zone 2) -->
+            <path d="M 186 446 L 186 468 L 110 468 L 110 506" class="flow-edge edge-nonstat" marker-end="url(#arrow-nonstat)" data-methods="nonstat" data-scen="normal"/>
+            <path d="M 540 446 L 540 468 L 145 468 L 145 506" class="flow-edge edge-mus" marker-end="url(#arrow-primary)" data-methods="mus" data-scen="normal,weak"/>
+            <path d="M 892 446 L 892 468 L 180 468 L 180 506" class="flow-edge edge-var" marker-end="url(#arrow-var)" data-methods="var" data-scen="normal"/>
+
+            <!-- Zone 2 horizontal flow: 10 -> 11 -> 12 -> 13 -->
+            <path d="M 254 542 L 288 542" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak,reject"/>
+            <path d="M 522 542 L 556 542" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak,reject"/>
+            <path d="M 790 542 L 824 542" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak,reject"/>
+
+            <!-- Zone 2 (Step 13) -> Zone 3 (Step 14 Gate) -->
+            <path d="M 940 578 L 940 596 L 510 596 L 510 636" class="flow-edge edge-primary" marker-end="url(#arrow-primary)" data-methods="all" data-scen="normal,weak,reject"/>
+
+            <!-- Step 14 Decision Gate -> Accepted (Left) & Rejected (Right) -->
+            <path d="M 350 676 L 296 676" class="flow-edge edge-pass" marker-end="url(#arrow-pass)" data-methods="all" data-scen="normal"/>
+            <rect x="303" y="658" width="40" height="14" class="edge-label-bg"/>
+            <text x="323" y="668" text-anchor="middle" class="edge-label is-pass">YA ≤ TM</text>
+
+            <path d="M 670 676 L 724 676" class="flow-edge edge-loop" marker-end="url(#arrow-err)" data-methods="all" data-scen="reject"/>
+            <rect x="676" y="658" width="44" height="14" class="edge-label-bg"/>
+            <text x="698" y="668" text-anchor="middle" class="edge-label is-err">TIDAK &gt; TM</text>
+
+            <!-- Rejected -> Loop Band -->
+            <path d="M 890 714 L 890 732" class="flow-edge edge-loop" marker-end="url(#arrow-err)" data-methods="all" data-scen="reject"/>
+
+            <!-- FEEDBACK LOOP 1: Perbesar Ukuran Sampel (from Option 3 along clean bottom/left gutter back to Step 10) -->
+            <path d="M 460 822 L 460 854 L 8 854 L 8 542 L 24 542" class="flow-edge edge-loop" marker-end="url(#arrow-err)" data-methods="all" data-scen="reject"/>
+            <rect x="120" y="846" width="224" height="15" class="edge-label-bg"/>
+            <text x="232" y="857" text-anchor="middle" class="edge-label is-err">LOOP: PERBESAR SAMPEL (KEMBALI KE LANGKAH 9–10)</text>
+
+            <!-- FEEDBACK LOOP 2: Step 13 Analisis Salah Saji -> Zone 0 Revisi ARM -->
+            <path d="M 1054 542 L 1072 542 L 1072 86 L 1056 86" class="flow-edge edge-loop" marker-end="url(#arrow-err)" data-methods="all" data-scen="reject,weak"/>
+            <rect x="932" y="148" width="134" height="14" class="edge-label-bg"/>
+            <text x="999" y="158" text-anchor="middle" class="edge-label is-err">REVISI CR / MODEL RISIKO</text>
+
+            <!-- NODES: ZONA 0 -->
+            <g class="arch-node" data-node="risk-ir" data-methods="all" data-scen="normal,weak" tabindex="0" role="button" onclick="selectArchNode('risk-ir')" onkeydown="handleNodeKey(event,'risk-ir')">
+              <rect x="26" y="46" width="180" height="82" class="node-box"/>
+              <rect x="26" y="46" width="180" height="4" class="node-bar-neutral"/>
+              <text x="36" y="65" class="svg-code">INPUT RISIKO · FASE I</text>
+              <text x="36" y="84" class="svg-title">AAR &amp; Inherent Risk (IR)</text>
+              <text x="36" y="101" class="svg-sub">Susceptibilitas akun sebelum</text>
+              <text x="36" y="116" class="svg-sub">memperhitungkan pengendalian</text>
+            </g>
+
+            <g class="arch-node" data-node="risk-aro" data-methods="all" data-scen="normal,weak" tabindex="0" role="button" onclick="selectArchNode('risk-aro')" onkeydown="handleNodeKey(event,'risk-aro')">
+              <rect x="236" y="46" width="228" height="82" class="node-box"/>
+              <rect x="236" y="46" width="228" height="4" class="node-bar-nonstat"/>
+              <text x="246" y="65" class="svg-code">FASE II · TESTS OF CONTROLS</text>
+              <text x="246" y="84" class="svg-title">Control Risk (CR) &amp; ARO</text>
+              <text x="246" y="101" class="svg-sub">CR rendah → ARO rendah (uji kontrol)</text>
+              <text x="246" y="116" class="svg-sub">CR maks → ARO 100% (lewati TOC)</text>
+            </g>
+
+            <g class="arch-node" data-node="risk-arm" data-methods="all" data-scen="normal,weak,reject" tabindex="0" role="button" onclick="selectArchNode('risk-arm')" onkeydown="handleNodeKey(event,'risk-arm')">
+              <rect x="494" y="46" width="268" height="82" class="node-box"/>
+              <rect x="494" y="46" width="268" height="4" class="node-bar-primary"/>
+              <text x="504" y="65" class="svg-code">AUDIT RISK MODEL · INTEGRASI</text>
+              <text x="504" y="84" class="svg-title">PDR = AAR / (IR × CR)</text>
+              <text x="504" y="101" class="svg-sub">Menentukan tingkat risiko deteksi</text>
+              <text x="504" y="116" class="svg-sub">terencana untuk saldo akhir</text>
+            </g>
+
+            <g class="arch-node" data-node="risk-aria" data-methods="all" data-scen="normal,weak" tabindex="0" role="button" onclick="selectArchNode('risk-aria')" onkeydown="handleNodeKey(event,'risk-aria')">
+              <rect x="792" y="46" width="262" height="82" class="node-box"/>
+              <rect x="792" y="46" width="262" height="4" class="node-bar-primary"/>
+              <text x="802" y="65" class="svg-code">FASE III · PENENTUAN ARIA</text>
+              <text x="802" y="84" class="svg-title">ARIA &amp; Prosedur Analitis (SAP)</text>
+              <text x="802" y="101" class="svg-sub">CR rendah + SAP baik → ARIA naik</text>
+              <text x="802" y="116" class="svg-sub">ARO 100% → ARIA turun → sampel besar</text>
+            </g>
+
+            <!-- NODES: ZONA 1 SHARED SPINE -->
+            <g class="arch-node" data-node="steps-1-4" data-methods="all" data-scen="normal,weak" tabindex="0" role="button" onclick="selectArchNode('steps-1-4')" onkeydown="handleNodeKey(event,'steps-1-4')">
+              <rect x="26" y="198" width="464" height="64" class="node-box"/>
+              <rect x="26" y="198" width="464" height="4" class="node-bar-neutral"/>
+              <text x="36" y="217" class="svg-code">LANGKAH 1–4 · PARAMETER DASAR POPULASI</text>
+              <text x="36" y="236" class="svg-title">Tujuan Uji · Keberlakuan Sampling · Definisi Salah Saji · Populasi Tercatat</text>
+              <text x="36" y="252" class="svg-sub">Populasi = nilai dolar tercatat (mis. 40 akun = $207.295 pada Tabel 17-1)</text>
+            </g>
+
+            <g class="arch-node" data-node="steps-6-7" data-methods="all" data-scen="normal,weak" tabindex="0" role="button" onclick="selectArchNode('steps-6-7')" onkeydown="handleNodeKey(event,'steps-6-7')">
+              <rect x="520" y="198" width="534" height="64" class="node-box"/>
+              <rect x="520" y="198" width="534" height="4" class="node-bar-primary"/>
+              <text x="530" y="217" class="svg-code">LANGKAH 6–7 · AMBANG MATERIALITAS &amp; RISIKO SAMPLING</text>
+              <text x="530" y="236" class="svg-title">Tolerable Misstatement (TM) &amp; ARIA (+ ARIR pada Variables Sampling)</text>
+              <text x="530" y="252" class="svg-sub">TM makin kecil atau ARIA makin rendah → ukuran sampel makin besar</text>
+            </g>
+
+            <!-- NODES: ZONA 1 THREE METHOD BRANCHES (STEPS 5, 8, 9, 10, 12) -->
+            <!-- Branch A: Nonstatistical -->
+            <g class="arch-node" data-node="branch-nonstat" data-methods="nonstat" data-scen="normal" tabindex="0" role="button" onclick="selectArchNode('branch-nonstat')" onkeydown="handleNodeKey(event,'branch-nonstat')">
+              <rect x="26" y="288" width="322" height="158" class="node-box"/>
+              <rect x="26" y="288" width="322" height="5" class="node-bar-nonstat"/>
+              <text x="38" y="308" class="svg-code">CABANG A · NONSTATISTICAL SAMPLING</text>
+              <text x="38" y="328" class="svg-title">Unit Fisik &amp; Judgment Terstrata</text>
+              <text x="38" y="349" class="svg-mono-val">L5  Unit: Saldo akun / item fisik</text>
+              <text x="38" y="368" class="svg-mono-val">L8–9 Ukuran: Judgment faktor Tabel 17-3</text>
+              <text x="38" y="387" class="svg-mono-val">L10 Seleksi: Stratified (Stratum 1 = 100%)</text>
+              <text x="38" y="406" class="svg-mono-val">L12 Evaluasi: Point Estimate tertimbang</text>
+              <text x="38" y="429" class="svg-sub">Contoh Tabel 17-1: 19 sampel → proyeksi $6.589</text>
+            </g>
+
+            <!-- Branch B: MUS -->
+            <g class="arch-node" data-node="branch-mus" data-methods="mus" data-scen="normal,weak" tabindex="0" role="button" onclick="selectArchNode('branch-mus')" onkeydown="handleNodeKey(event,'branch-mus')">
+              <rect x="379" y="288" width="322" height="158" class="node-box"/>
+              <rect x="379" y="288" width="322" height="5" class="node-bar-mus"/>
+              <text x="391" y="308" class="svg-code">CABANG B · MONETARY UNIT SAMPLING (MUS)</text>
+              <text x="391" y="328" class="svg-title">Unit $1 &amp; Probability Proportional to Size</text>
+              <text x="391" y="349" class="svg-mono-val">L5  Unit: Satu dolar individu ($1)</text>
+              <text x="391" y="368" class="svg-mono-val">L8–9 Rumus: n = CF / (TM ÷ Populasi)</text>
+              <text x="391" y="387" class="svg-mono-val">L10 Seleksi: PPS / Sampling Interval</text>
+              <text x="391" y="406" class="svg-mono-val">L12 Evaluasi: Upper Misstatement Bound</text>
+              <text x="391" y="429" class="svg-sub">Stratifikasi otomatis · Tidak uji saldo nol/negatif</text>
+            </g>
+
+            <!-- Branch C: Variables -->
+            <g class="arch-node" data-node="branch-var" data-methods="var" data-scen="normal" tabindex="0" role="button" onclick="selectArchNode('branch-var')" onkeydown="handleNodeKey(event,'branch-var')">
+              <rect x="732" y="288" width="322" height="158" class="node-box"/>
+              <rect x="732" y="288" width="322" height="5" class="node-bar-var"/>
+              <text x="744" y="308" class="svg-code">CABANG C · VARIABLES SAMPLING</text>
+              <text x="744" y="328" class="svg-title">Inferensi Statistik (Difference / Ratio / MPU)</text>
+              <text x="744" y="349" class="svg-mono-val">L5  Unit: Item / akun fisik populasi</text>
+              <text x="744" y="368" class="svg-mono-val">L8–9 Input: Std Dev + ARIA + ARIR</text>
+              <text x="744" y="387" class="svg-mono-val">L10 Seleksi: Acak / berstrata probabilistik</text>
+              <text x="744" y="406" class="svg-mono-val">L12 Evaluasi: Batas [X̂ − Z·SE, X̂ + Z·SE]</text>
+              <text x="744" y="429" class="svg-sub">Cocok bila banyak salah saji &amp; understatement</text>
+            </g>
+
+            <!-- NODES: ZONA 2 -->
+            <g class="arch-node" data-node="step-10" data-methods="all" data-scen="normal,weak,reject" tabindex="0" role="button" onclick="selectArchNode('step-10')" onkeydown="handleNodeKey(event,'step-10')">
+              <rect x="26" y="506" width="228" height="72" class="node-box"/>
+              <rect x="26" y="506" width="228" height="4" class="node-bar-neutral"/>
+              <text x="36" y="525" class="svg-code">FASE 2 · LANGKAH 10</text>
+              <text x="36" y="544" class="svg-title">Pilih Item Sampel</text>
+              <text x="36" y="562" class="svg-sub">Acak, Sistematis, PPS, atau Strata</text>
+            </g>
+
+            <g class="arch-node" data-node="step-11" data-methods="all" data-scen="normal,weak,reject" tabindex="0" role="button" onclick="selectArchNode('step-11')" onkeydown="handleNodeKey(event,'step-11')">
+              <rect x="288" y="506" width="234" height="72" class="node-box"/>
+              <rect x="288" y="506" width="234" height="4" class="node-bar-neutral"/>
+              <text x="298" y="525" class="svg-code">FASE 2 · LANGKAH 11</text>
+              <text x="298" y="544" class="svg-title">Laksanakan Prosedur Audit</text>
+              <text x="298" y="562" class="svg-sub">Konfirmasi, prosedur alternatif, rekonsiliasi</text>
+            </g>
+
+            <g class="arch-node" data-node="step-12" data-methods="all" data-scen="normal,weak,reject" tabindex="0" role="button" onclick="selectArchNode('step-12')" onkeydown="handleNodeKey(event,'step-12')">
+              <rect x="556" y="506" width="234" height="72" class="node-box"/>
+              <rect x="556" y="506" width="234" height="4" class="node-bar-primary"/>
+              <text x="566" y="525" class="svg-code">FASE 3 · LANGKAH 12</text>
+              <text x="566" y="544" class="svg-title">Generalisasi ke Populasi</text>
+              <text x="566" y="562" class="svg-sub">Point Estimate / UMB / Confidence Limit</text>
+            </g>
+
+            <g class="arch-node" data-node="step-13" data-methods="all" data-scen="normal,weak,reject" tabindex="0" role="button" onclick="selectArchNode('step-13')" onkeydown="handleNodeKey(event,'step-13')">
+              <rect x="824" y="506" width="230" height="72" class="node-box"/>
+              <rect x="824" y="506" width="230" height="4" class="node-bar-primary"/>
+              <text x="834" y="525" class="svg-code">FASE 3 · LANGKAH 13</text>
+              <text x="834" y="544" class="svg-title">Analisis Salah Saji</text>
+              <text x="834" y="562" class="svg-sub">Sebab, pola kontrol, revisi Audit Risk Model</text>
+            </g>
+
+            <!-- NODES: ZONA 3 -->
+            <g class="arch-node" data-node="step-14-pass" data-methods="all" data-scen="normal" tabindex="0" role="button" onclick="selectArchNode('step-14-pass')" onkeydown="handleNodeKey(event,'step-14-pass')">
+              <rect x="26" y="638" width="270" height="76" class="node-box node-box-pass"/>
+              <rect x="26" y="638" width="270" height="4" class="node-bar-pass"/>
+              <text x="38" y="657" class="svg-code">HASIL DITERIMA</text>
+              <text x="38" y="676" class="svg-title">Populasi Dapat Diterima</text>
+              <text x="38" y="694" class="svg-sub">Saldo wajar; teruskan ke Fase IV audit</text>
+            </g>
+
+            <g class="arch-node" data-node="step-14-gate" data-methods="all" data-scen="normal,weak,reject" tabindex="0" role="button" onclick="selectArchNode('step-14-gate')" onkeydown="handleNodeKey(event,'step-14-gate')">
+              <rect x="350" y="638" width="320" height="76" class="node-box node-box-gate"/>
+              <text x="362" y="657" class="svg-code">LANGKAH 14 · GERBANG KEPUTUSAN</text>
+              <text x="362" y="676" class="svg-title">Apakah Proyeksi / Batas Atas ≤ TM?</text>
+              <text x="362" y="694" class="svg-sub">Uji keberterimaan populasi setelah risiko sampling</text>
+            </g>
+
+            <g class="arch-node" data-node="step-14-reject" data-methods="all" data-scen="reject" tabindex="0" role="button" onclick="selectArchNode('step-14-reject')" onkeydown="handleNodeKey(event,'step-14-reject')">
+              <rect x="724" y="638" width="330" height="76" class="node-box node-box-fail"/>
+              <rect x="724" y="638" width="330" height="4" class="node-bar-fail"/>
+              <text x="736" y="657" class="svg-code">HASIL DITOLAK</text>
+              <text x="736" y="676" class="svg-title">Populasi Tidak Dapat Diterima</text>
+              <text x="736" y="694" class="svg-sub">Salah saji potensial melampaui TM → Loop Korektif</text>
+            </g>
+
+            <!-- 6 Action Boxes inside Loop Band -->
+            <g class="arch-node" data-node="loop-actions" data-methods="all" data-scen="reject" tabindex="0" role="button" onclick="selectArchNode('loop-actions')" onkeydown="handleNodeKey(event,'loop-actions')">
+              <rect x="36" y="762" width="160" height="60" class="node-box"/>
+              <text x="44" y="780" class="svg-code">OPSI 1 · TUNDA</text>
+              <text x="44" y="797" class="svg-title">Cek Offsetting</text>
+              <text x="44" y="812" class="svg-sub">Tunggu hasil akun lain</text>
+
+              <rect x="206" y="762" width="160" height="60" class="node-box"/>
+              <text x="214" y="780" class="svg-code">OPSI 2 · PERLUAS</text>
+              <text x="214" y="797" class="svg-title">Uji Audit Tambahan</text>
+              <text x="214" y="812" class="svg-sub">Fokus area bermasalah</text>
+
+              <rect x="376" y="762" width="168" height="60" class="node-box node-box-fail"/>
+              <text x="384" y="780" class="svg-code">OPSI 3 · FEEDBACK LOOP</text>
+              <text x="384" y="797" class="svg-title">Perbesar Sampel</text>
+              <text x="384" y="812" class="svg-sub">Turunkan risiko sampling</text>
+
+              <rect x="554" y="762" width="160" height="60" class="node-box"/>
+              <text x="562" y="780" class="svg-code">OPSI 4 · KOREKSI</text>
+              <text x="562" y="797" class="svg-title">Sesuaikan Saldo</text>
+              <text x="562" y="812" class="svg-sub">Jurnal penyesuaian klien</text>
+
+              <rect x="724" y="762" width="160" height="60" class="node-box"/>
+              <text x="732" y="780" class="svg-code">OPSI 5 · REVISI</text>
+              <text x="732" y="797" class="svg-title">Re-audit Populasi</text>
+              <text x="732" y="812" class="svg-sub">Klien perbaiki seluruh data</text>
+
+              <rect x="894" y="762" width="152" height="60" class="node-box"/>
+              <text x="902" y="780" class="svg-code">OPSI 6 · OPINI</text>
+              <text x="902" y="797" class="svg-title">Modifikasi Opini</text>
+              <text x="902" y="812" class="svg-sub">Qualified atau Adverse</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Adjacent Inspector Panel -->
+        <aside class="inspector-panel" id="arch-inspector" aria-live="polite">
+          <div class="inspector-nav">
+            <span class="mono-label" id="insp-badge">Inspektor Simpul Arsitektur</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost" id="btn-prev-node" onclick="stepArchNode(-1)" aria-label="Simpul sebelumnya">←</button>
+              <button type="button" class="btn btn-ghost" id="btn-next-node" onclick="stepArchNode(1)" aria-label="Simpul berikutnya">→</button>
+            </div>
+          </div>
+
+          <div class="inspector-card">
+            <span class="mono-label" id="insp-code">ZONA 1 · CABANG B</span>
+            <h3 class="sub-headline" id="insp-title">Monetary Unit Sampling (MUS)</h3>
+            <p class="prose-body" id="insp-desc" style="margin-bottom: 0;"></p>
+          </div>
+
+          <div class="inspector-matrix" id="insp-variants"></div>
+
+          <div class="inspector-card">
+            <span class="mono-label">Rujukan Buku Teks (Arens et al.)</span>
+            <p id="insp-example" style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem; color: var(--on-surface-variant);"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ARO - ARIA RISK INTERACTION ENGINE -->
+    <section aria-labelledby="sec-risk-title">
+      <div class="section-header">
+        <span class="mono-label">Bagian 02 · Dinamika Risiko &amp; Model Risiko Audit</span>
+        <h2 id="sec-risk-title" class="section-headline">Interaksi Risiko <strong>ARO ↔ ARIA</strong> (dan ARIR) terhadap Ukuran Sampel</h2>
+        <p class="prose-lead">
+          Mengacu pada Gambar 17-1 dan Tabel 17-2, keputusan auditor dalam mengandalkan pengendalian internal di Fase II (<strong>ARO</strong>) menentukan tingkat risiko pengendalian (<strong>CR</strong>), yang selanjutnya mengalir ke <em>Audit Risk Model</em> untuk menetapkan <strong>ARIA</strong> dan intensitas pengujian substantif saldo di Fase III.
+        </p>
+      </div>
+
+      <div class="split-grid-2">
+        <!-- Controls Panel -->
+        <div class="layer">
+          <span class="mono-label">Parameter Risiko Auditor</span>
+          <h3 class="sub-headline" style="margin-top: var(--space-xs);">Konfigurasi Strategi &amp; Penilaian Risiko</h3>
+
+          <div class="risk-controls-grid" style="margin-top: var(--space-md);">
+            <div class="control-group">
+              <label class="control-label" for="sel-control-strategy">Strategi Pengendalian (ARO)</label>
+              <select class="carbon-select" id="sel-control-strategy" onchange="updateRiskModel()">
+                <option value="effective">Andalkan Pengendalian (CR Rendah · ARO 5%)</option>
+                <option value="moderate">Andalkan Sebagian (CR Sedang · ARO 10%)</option>
+                <option value="ineffective">Tidak Andalkan Kontrol (ARO = 100%)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="sel-ir">Inherent Risk (IR)</label>
+              <select class="carbon-select" id="sel-ir" onchange="updateRiskModel()">
+                <option value="0.30">Rendah (30%)</option>
+                <option value="0.60" selected>Sedang (60%)</option>
+                <option value="1.00">Tinggi (100%)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="sel-aar">Acceptable Audit Risk (AAR)</label>
+              <select class="carbon-select" id="sel-aar" onchange="updateRiskModel()">
+                <option value="0.01">Rendah (1% — Risiko Gagal Usaha Tinggi)</option>
+                <option value="0.05" selected>Standar (5%)</option>
+                <option value="0.10">Lebih Tinggi (10%)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="sel-sap">Hasil Prosedur Analitis Substantif (SAP)</label>
+              <select class="carbon-select" id="sel-sap" onchange="updateRiskModel()">
+                <option value="good" selected>Memuaskan (Tidak Ada Salah Saji)</option>
+                <option value="neutral">Moderat / Terbatas</option>
+                <option value="poor">Mengindikasikan Potensi Salah Saji</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="formula-bar" style="margin-top: var(--space-md);">
+            <div>
+              <span class="mono-label">Audit Risk Model</span>
+              <span class="formula-expr" id="arm-formula-display">PDR = 5% / (60% × 20%) = 41,7%</span>
+            </div>
+            <span class="tag" id="arm-strategy-tag">Pengendalian Efektif → Substantif Ringkas</span>
+          </div>
+        </div>
+
+        <!-- Propagation Output -->
+        <div class="layer">
+          <span class="mono-label">Propagasi ke Fase II &amp; Fase III</span>
+          <h3 class="sub-headline" style="margin-top: var(--space-xs);">Dampak pada ARO, ARIA, dan Kebutuhan Sampel</h3>
+
+          <div class="propagation-track">
+            <div class="prop-node">
+              <span class="mono-label">ARO (Fase II)</span>
+              <span class="prop-val" id="out-aro">5%</span>
+              <span class="kpi-helper" id="out-aro-note">Uji Kontrol Intensif</span>
+            </div>
+            <div class="prop-node">
+              <span class="mono-label">CR Dinilai</span>
+              <span class="prop-val" id="out-cr">20%</span>
+              <span class="kpi-helper" id="out-cr-note">Pengendalian Efektif</span>
+            </div>
+            <div class="prop-node is-highlight">
+              <span class="mono-label">ARIA (Fase III)</span>
+              <span class="prop-val" id="out-aria">25%</span>
+              <span class="kpi-helper" id="out-aria-note">Boleh Lebih Tinggi</span>
+            </div>
+            <div class="prop-node">
+              <span class="mono-label">ARIR (Variables)</span>
+              <span class="prop-val" id="out-arir">25%</span>
+              <span class="kpi-helper">Risiko Efisiensi</span>
+            </div>
+          </div>
+
+          <div class="bar-meter-wrap">
+            <div class="bar-meter-row">
+              <span class="mono-label">Sampel Uji Kontrol (Fase II)</span>
+              <div class="bar-track"><div class="bar-fill fill-aro" id="bar-toc" style="width: 75%;"></div></div>
+              <span class="num" id="lbl-toc" style="font-family: var(--font-label); font-size: 0.875rem;">Besar</span>
+            </div>
+            <div class="bar-meter-row">
+              <span class="mono-label">Tingkat ARIA Diizinkan</span>
+              <div class="bar-track"><div class="bar-fill fill-aria" id="bar-aria" style="width: 55%;"></div></div>
+              <span class="num" id="lbl-aria" style="font-family: var(--font-label); font-size: 0.875rem;">25%</span>
+            </div>
+            <div class="bar-meter-row">
+              <span class="mono-label">Sampel Uji Saldo (Fase III)</span>
+              <div class="bar-track"><div class="bar-fill fill-sample" id="bar-subst" style="width: 35%;"></div></div>
+              <span class="num" id="lbl-subst" style="font-family: var(--font-label); font-size: 0.875rem;">Ringkas</span>
+            </div>
+          </div>
+
+          <p id="risk-narrative" class="prose-body" style="margin-top: var(--space-md); margin-bottom: 0; font-size: 0.9375rem;"></p>
+        </div>
+      </div>
+
+      <!-- Table 17-13 Matrix: ARIA vs ARIR -->
+      <div class="layer" style="margin-top: var(--space-lg);">
+        <span class="mono-label">Matriks Risiko Keputusan (Tabel 17-13 · Efektivitas vs Efisiensi Audit)</span>
+        <h3 class="sub-headline" style="margin-top: var(--space-xs);">Perbandingan ARIA dan ARIR terhadap Kondisi Populasi Sebenarnya</h3>
+        <div class="table-wrap" style="margin-top: var(--space-sm);">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>Keputusan Audit Aktual</th>
+                <th>Populasi Salah Saji Material</th>
+                <th>Populasi Tidak Salah Saji Material</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Menyimpulkan populasi salah saji material</strong> (Tolak Populasi)</td>
+                <td><span class="tag tag-pass">Keputusan Tepat — Tanpa Risiko</span></td>
+                <td><span class="tag tag-warn">Keputusan Keliru — Risiko ARIR</span><br><small>Berdampak pada <strong>efisiensi</strong> (resampling / biaya tambahan yang tidak perlu)</small></td>
+              </tr>
+              <tr>
+                <td><strong>Menyimpulkan populasi tidak salah saji material</strong> (Terima Populasi)</td>
+                <td><span class="tag tag-fail">Keputusan Keliru — Risiko ARIA</span><br><small>Berdampak pada <strong>efektivitas</strong> audit (opini keliru atas laporan salah saji)</small></td>
+                <td><span class="tag tag-pass">Keputusan Tepat — Tanpa Risiko</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE EVALUATION & ACCEPTABILITY LOOP LAB -->
+    <section aria-labelledby="sec-lab-title">
+      <div class="section-header">
+        <span class="mono-label">Bagian 03 · Laboratorium Perhitungan &amp; Loop Keberterimaan</span>
+        <h2 id="sec-lab-title" class="section-headline">Simulasi Evaluasi <strong>3 Metode Sampling</strong> &amp; Gerbang Keputusan</h2>
+        <p class="prose-lead">
+          Uji bagaimana masing-masing metode menggeneralisasi temuan sampel ke populasi (Langkah 12) dan mengevaluasi keberterimaan terhadap <em>Tolerable Misstatement</em> (Langkah 14). Ubah parameter untuk memicu penerimaan atau loop penolakan populasi secara langsung.
+        </p>
+      </div>
+
+      <div class="lab-stack">
+        <!-- LAB 3A: MUS -->
+        <div class="lab-method-card" id="pane-mus">
+          <div style="margin-bottom: var(--space-md);">
+            <span class="mono-label">Jalur 3A · Monetary Unit Sampling (MUS / PPS)</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Perencanaan Ukuran Sampel &amp; Evaluasi Upper Misstatement Bound</h3>
+          </div>
+          <div class="split-grid-2">
+          <div class="layer">
+            <span class="mono-label">Perencanaan &amp; Temuan MUS (Tabel 17-5 &amp; 17-10)</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Parameter Populasi &amp; Skenario Salah Saji</h3>
+
+            <div class="btn-row" style="margin-bottom: var(--space-md);">
+              <button type="button" class="btn btn-secondary" onclick="loadMusPreset('plan')">Preset Buku: $5 Juta (Plan)</button>
+              <button type="button" class="btn btn-secondary" onclick="loadMusPreset('zero')">Preset: $1,2 Juta · 0 Salah Saji</button>
+              <button type="button" class="btn btn-secondary" onclick="loadMusPreset('three')">Preset: 3 Salah Saji (Ditolak)</button>
+            </div>
+
+            <div class="risk-controls-grid">
+              <div class="control-group">
+                <label class="control-label" for="mus-bv">Nilai Tercatat Populasi ($)</label>
+                <input type="number" class="carbon-input" id="mus-bv" value="1200000" min="100000" step="100000" oninput="calcMUS()">
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="mus-tm">Tolerable Misstatement ($)</label>
+                <input type="number" class="carbon-input" id="mus-tm" value="50000" min="5000" step="5000" oninput="calcMUS()">
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="mus-aria">ARIA (Tabel 17-5)</label>
+                <select class="carbon-select" id="mus-aria" onchange="calcMUS()">
+                  <option value="5" selected>5% (Keyakinan 95%)</option>
+                  <option value="10">10% (Keyakinan 90%)</option>
+                  <option value="15">15% (Keyakinan 85%)</option>
+                  <option value="20">20% (Keyakinan 80%)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="mus-ratio">Rasio Estimasi / TM</label>
+                <select class="carbon-select" id="mus-ratio" onchange="calcMUS()">
+                  <option value="0.00" selected>0,00 (0 salah saji diharapkan)</option>
+                  <option value="0.05">0,05</option>
+                  <option value="0.10">0,10</option>
+                  <option value="0.20">0,20</option>
+                  <option value="0.30">0,30</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="control-group" style="margin-top: var(--space-md);">
+              <label class="control-label" for="mus-errors">Simulasi Jumlah Salah Saji Overstatement Ditemukan (Evaluasi Tabel 17-10, 5% ARIA)</label>
+              <select class="carbon-select" id="mus-errors" onchange="calcMUS()">
+                <option value="0">0 Salah Saji (Hanya Basic Precision)</option>
+                <option value="1">1 Salah Saji (Tainting 25% pada item &lt; Interval)</option>
+                <option value="2">2 Salah Saji (Tainting 40% &amp; 20% pada item &lt; Interval)</option>
+                <option value="3" selected>3 Salah Saji (Tainting 50%, 30%, 10% pada item &lt; Interval)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="layer">
+            <span class="mono-label">Output Perhitungan &amp; Gerbang Langkah 14</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Ukuran Sampel &amp; Upper Misstatement Bound (UMB)</h3>
+
+            <div class="propagation-track">
+              <div class="prop-node">
+                <span class="mono-label">Confidence Factor</span>
+                <span class="prop-val" id="mus-out-cf">3.00</span>
+              </div>
+              <div class="prop-node">
+                <span class="mono-label">Ukuran Sampel (n)</span>
+                <span class="prop-val" id="mus-out-n">72</span>
+              </div>
+              <div class="prop-node">
+                <span class="mono-label">Sampling Interval</span>
+                <span class="prop-val" id="mus-out-int">$16.667</span>
+              </div>
+              <div class="prop-node is-highlight">
+                <span class="mono-label">Upper Bound (UMB)</span>
+                <span class="prop-val" id="mus-out-umb">$64.000</span>
+              </div>
+            </div>
+
+            <div class="table-wrap" style="margin-top: var(--space-sm);">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Komponen Batas Salah Saji</th>
+                    <th class="num">Nilai ($)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td id="mus-lbl-bp">Basic Precision (CF₀ = 3,00 × Sampling Interval)</td>
+                    <td class="num" id="mus-row-bp">$50.000</td>
+                  </tr>
+                  <tr>
+                    <td>Projected Misstatement (Tainting% × Interval)</td>
+                    <td class="num" id="mus-row-pm">$0</td>
+                  </tr>
+                  <tr>
+                    <td id="mus-lbl-inc">Incremental Allowance for Sampling Risk (Tabel 17-10)</td>
+                    <td class="num" id="mus-row-inc">$0</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Upper Misstatement Bound (UMB) vs TM</strong></td>
+                    <td class="num" id="mus-row-cmp"><strong>$0 vs $50.000</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="decision-banner" id="mus-decision-banner" aria-live="polite"></div>
+          </div>
+          </div>
+        </div>
+
+        <!-- LAB 3B: NONSTATISTICAL -->
+        <div class="lab-method-card is-nonstat" id="pane-nonstat">
+          <div style="margin-bottom: var(--space-md);">
+            <span class="mono-label">Jalur 3B · Nonstatistical Sampling Berstrata (Tabel 17-1)</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Proyeksi Point Estimate Tertimbang &amp; Evaluasi Calculated Allowance</h3>
+          </div>
+          <div class="split-grid-2">
+          <div class="layer">
+            <span class="mono-label">Populasi Berstrata Piutang Usaha (Tabel 17-1)</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Proyeksi Point Estimate per Stratum ($207.295)</h3>
+            <p class="prose-body" style="font-size: 0.9375rem;">
+              Auditor membagi 40 akun piutang usaha menjadi 3 strata. Stratum 1 (&gt;$15.000) diaudit 100%, sedangkan Stratum 2 dan 3 disampel dan diproyeksikan secara proporsional per stratum.
+            </p>
+            <div class="table-wrap">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Stratum</th>
+                    <th class="num">n</th>
+                    <th class="num">Sampel Tercatat</th>
+                    <th class="num">Nilai Audit</th>
+                    <th class="num">Salah Saji Sampel</th>
+                    <th class="num">Total Stratum</th>
+                    <th class="num">Point Estimate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Stratum 1 (100%)</td>
+                    <td class="num">3</td>
+                    <td class="num">$88.955</td>
+                    <td class="num">$91.695</td>
+                    <td class="num">$(2.740)</td>
+                    <td class="num">$88.955</td>
+                    <td class="num">$(2.740)</td>
+                  </tr>
+                  <tr>
+                    <td>Stratum 2</td>
+                    <td class="num">9</td>
+                    <td class="num">$43.995</td>
+                    <td class="num">$43.024</td>
+                    <td class="num">$971</td>
+                    <td class="num">$71.235</td>
+                    <td class="num">$1.572</td>
+                  </tr>
+                  <tr>
+                    <td>Stratum 3</td>
+                    <td class="num">7</td>
+                    <td class="num">$13.105</td>
+                    <td class="num">$10.947</td>
+                    <td class="num">$2.158</td>
+                    <td class="num">$47.105</td>
+                    <td class="num">$7.757</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Total</strong></td>
+                    <td class="num"><strong>19</strong></td>
+                    <td class="num"><strong>$146.055</strong></td>
+                    <td class="num"><strong>$145.666</strong></td>
+                    <td class="num"><strong>$389</strong></td>
+                    <td class="num"><strong>$207.295</strong></td>
+                    <td class="num"><strong>$6.589</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="layer">
+            <span class="mono-label">Evaluasi Keberterimaan Judgmental (Langkah 14)</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Uji Point Estimate ($6.589) vs Tolerable Misstatement</h3>
+            <div class="risk-controls-grid" style="margin-top: var(--space-md);">
+              <div class="control-group">
+                <label class="control-label" for="ns-tm-slider">Tolerable Misstatement (Slider: $4.000 – $25.000)</label>
+                <input type="range" class="carbon-range" id="ns-tm-slider" min="4000" max="25000" step="500" value="15000" oninput="syncNsFromSlider(this.value)">
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="ns-tm-num">Tolerable Misstatement ($)</label>
+                <input type="number" class="carbon-input" id="ns-tm-num" min="4000" max="25000" step="500" value="15000" oninput="syncNsFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="propagation-track">
+              <div class="prop-node">
+                <span class="mono-label">Point Estimate</span>
+                <span class="prop-val">$6.589</span>
+              </div>
+              <div class="prop-node">
+                <span class="mono-label">Tolerable Misstatement</span>
+                <span class="prop-val" id="ns-out-tm">$15.000</span>
+              </div>
+              <div class="prop-node is-highlight">
+                <span class="mono-label">Calculated Allowance (TM − PE)</span>
+                <span class="prop-val" id="ns-out-gap">$8.411</span>
+              </div>
+            </div>
+
+            <div class="decision-banner" id="ns-decision-banner" aria-live="polite"></div>
+          </div>
+          </div>
+        </div>
+
+        <!-- LAB 3C: VARIABLES SAMPLING -->
+        <div class="lab-method-card is-var" id="pane-var">
+          <div style="margin-bottom: var(--space-md);">
+            <span class="mono-label">Jalur 3C · Variables Sampling (Difference Estimation)</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Interval Kepercayaan Statistik [LCL, UCL] terhadap Tolerable Misstatement</h3>
+          </div>
+          <div class="split-grid-2">
+          <div class="layer">
+            <span class="mono-label">Difference Estimation · Interval Kepercayaan</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Parameter Distribusi Sampel</h3>
+
+            <div class="btn-row" style="margin-bottom: var(--space-md);">
+              <button type="button" class="btn btn-secondary" onclick="loadVarPreset('pass')">Preset Buku: TM $100.000 (Diterima)</button>
+              <button type="button" class="btn btn-secondary" onclick="loadVarPreset('fail')">Preset Buku: TM $40.000 (Ditolak)</button>
+            </div>
+
+            <div class="risk-controls-grid">
+              <div class="control-group">
+                <label class="control-label" for="var-pop">Jumlah Item Populasi (N)</label>
+                <input type="number" class="carbon-input" id="var-pop" value="1000" min="100" step="100" oninput="calcVar()">
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="var-mean">Rata-rata Salah Saji Sampel (X̄, $)</label>
+                <input type="number" class="carbon-input" id="var-mean" value="46" min="0" step="2" oninput="calcVar()">
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="var-prec">Presisi per Item (Z · SE, $)</label>
+                <input type="number" class="carbon-input" id="var-prec" value="18" min="2" step="2" oninput="calcVar()">
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="var-tm">Tolerable Misstatement ($)</label>
+                <input type="number" class="carbon-input" id="var-tm" value="100000" min="10000" step="5000" oninput="calcVar()">
+              </div>
+            </div>
+          </div>
+
+          <div class="layer">
+            <span class="mono-label">Batas Kepercayaan 95% vs Tolerable Misstatement</span>
+            <h3 class="sub-headline" style="margin-top: var(--space-xs);">Keputusan Penerimaan Interval [LCL, UCL]</h3>
+
+            <div class="propagation-track">
+              <div class="prop-node">
+                <span class="mono-label">Lower Limit (LCL)</span>
+                <span class="prop-val" id="var-out-lcl">$28.000</span>
+              </div>
+              <div class="prop-node">
+                <span class="mono-label">Point Estimate (N·X̄)</span>
+                <span class="prop-val" id="var-out-pe">$46.000</span>
+              </div>
+              <div class="prop-node is-highlight">
+                <span class="mono-label">Upper Limit (UCL)</span>
+                <span class="prop-val" id="var-out-ucl">$64.000</span>
+              </div>
+            </div>
+
+            <div class="ci-viz-box">
+              <span class="mono-label" style="margin-bottom: var(--space-sm);">Posisi Interval Kepercayaan terhadap Ambang TM</span>
+              <svg id="var-ci-svg" viewBox="0 0 520 90" width="100%" height="90" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visualisasi Interval Kepercayaan Variables Sampling">
+                <line x1="20" y1="50" x2="500" y2="50" stroke="var(--outline-variant)" stroke-width="2"/>
+                <rect id="var-ci-bar" x="120" y="38" width="180" height="24" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2"/>
+                <circle id="var-ci-point" cx="210" cy="50" r="5" fill="var(--primary)"/>
+                <line id="var-tm-line" x1="420" y1="16" x2="420" y2="78" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 3"/>
+                <text id="var-tm-txt" x="420" y="12" text-anchor="middle" class="edge-label is-err">TM</text>
+                <text id="var-lcl-txt" x="120" y="78" text-anchor="middle" class="svg-mono-val">$28k</text>
+                <text id="var-ucl-txt" x="300" y="78" text-anchor="middle" class="svg-mono-val">$64k</text>
+              </svg>
+            </div>
+
+            <div class="decision-banner" id="var-decision-banner" aria-live="polite"></div>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared Rejection Loop Action Reference -->
+      <div class="layer" style="margin-top: var(--space-lg); border-top: 2px solid var(--error);">
+        <span class="mono-label">Loop Evaluasi Saat Populasi Ditolak (Langkah 14 → Tindakan Korektif)</span>
+        <h3 class="sub-headline" style="margin-top: var(--space-xs);">Enam Opsi Auditor Ketika Proyeksi / Batas Atas Melampaui Tolerable Misstatement</h3>
+        <div class="loop-actions-grid">
+          <div class="loop-action-card">
+            <span class="mono-label">01 · Tunda Keputusan</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem;">Tunggu selesainya pengujian area audit lain untuk melihat adanya salah saji saling hapus (<em>offsetting misstatements</em>), misalnya antara persediaan dan piutang.</p>
+          </div>
+          <div class="loop-action-card">
+            <span class="mono-label">02 · Uji Tambahan</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem;">Lakukan prosedur audit tambahan yang terarah pada segmen akun atau periode tertentu yang terindikasi menyumbang salah saji.</p>
+          </div>
+          <div class="loop-action-card is-recommended">
+            <span class="mono-label">03 · Loop ke Langkah 9 (Perbesar Sampel)</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem;">Jika sampel awal representatif, memperbesar ukuran sampel menurunkan risiko sampling sehingga batas atas/interval menyusut di bawah TM.</p>
+          </div>
+          <div class="loop-action-card">
+            <span class="mono-label">04 · Penyesuaian Saldo</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem;">Minta klien mencatat jurnal penyesuaian atas salah saji aktual yang ditemukan agar sisa estimasi salah saji turun ke tingkat yang dapat diterima.</p>
+          </div>
+          <div class="loop-action-card">
+            <span class="mono-label">05 · Revisi Populasi</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem;">Minta klien memeriksa ulang dan mengoreksi seluruh populasi pencatatan, lalu auditor menguji kembali populasi yang telah diperbaiki.</p>
+          </div>
+          <div class="loop-action-card">
+            <span class="mono-label">06 · Modifikasi Opini</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem;">Jika klien menolak menyesuaikan saldo material dan risiko tetap melampaui TM, tolak memberikan opini wajar tanpa pengecualian (<em>qualified</em> atau <em>adverse</em>).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: COMPARISON MATRIX & COMPLETE 14-STEP REFERENCE -->
+    <section aria-labelledby="sec-matrix-title">
+      <div class="section-header">
+        <span class="mono-label">Bagian 04 · Matriks Perbandingan Struktural</span>
+        <h2 id="sec-matrix-title" class="section-headline">Komparasi Tiga Metode Sampling <strong>Tests of Details of Balances</strong></h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Dimensi Arsitektur</th>
+              <th>Nonstatistical Sampling</th>
+              <th>Monetary Unit Sampling (MUS)</th>
+              <th>Variables Sampling</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Unit Sampling (Langkah 5)</strong></td>
+              <td>Unit fisik (pelanggan, faktur, item persediaan).</td>
+              <td><strong>Satu unit dolar ($1)</strong> dalam saldo akun tercatat.</td>
+              <td>Unit fisik (akun pelanggan atau item persediaan).</td>
+            </tr>
+            <tr>
+              <td><strong>Metode Seleksi (Langkah 10)</strong></td>
+              <td>Acak, sistematis, haphazard, atau blok; lazim memakai <strong>stratifikasi manual</strong>.</td>
+              <td><strong>Probability Proportional to Size (PPS)</strong>; stratifikasi terjadi otomatis.</td>
+              <td>Acak sederhana atau acak berstrata probabilistik.</td>
+            </tr>
+            <tr>
+              <td><strong>Pengukuran Risiko Sampling</strong></td>
+              <td>Judgmental (membandingkan <code>TM − Point Estimate</code> terhadap ukuran sampel).</td>
+              <td>Terukur secara statistik memakai faktor keyakinan atribut (Tabel 17-5 &amp; 17-10).</td>
+              <td>Terukur memakai distribusi normal (<code>ARIA</code> dan <code>ARIR</code>, <code>Z · SE</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Kegunaan Utama</strong></td>
+              <td>Fleksibel, biaya pelatihan rendah, cocok ketika jumlah salah saji beragam.</td>
+              <td>Ideal ketika diharapkan <strong>nol atau sedikit salah saji</strong> dan data elektronik tersedia.</td>
+              <td>Cocok saat diharapkan <strong>banyak salah saji</strong> atau terdapat <em>understatement</em> signifikan.</td>
+            </tr>
+            <tr>
+              <td><strong>Keterbatasan Kritis</strong></td>
+              <td>Tidak dapat mengkuantifikasi risiko sampling secara matematis objektif.</td>
+              <td>Tidak mendeteksi <em>completeness</em>; saldo nol/negatif terlewat; batas terlalu konservatif jika banyak salah saji.</td>
+              <td>Memerlukan estimasi standar deviasi awal; sampel bisa besar jika variabilitas tinggi.</td>
+            </tr>
+            <tr>
+              <td><strong>Kriteria Diterima (Langkah 14)</strong></td>
+              <td>Allowance (<code>TM − Point Estimate</code>) dinilai cukup besar menutup risiko sampling.</td>
+              <td><strong>Upper Misstatement Bound (UMB) ≤ Tolerable Misstatement</strong>.</td>
+              <td>Kedua batas kepercayaan <code>[LCL, UCL]</code> berada di dalam batas <code>±TM</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: var(--space-lg); display: grid; gap: var(--space-sm);">
+        <details class="carbon-details">
+          <summary>
+            <span>Daftar Lengkap 14 Langkah Metodologi Sampling (Fase 1, Fase 2, dan Fase 3)</span>
+            <span class="mono-label">Buka Rincian</span>
+          </summary>
+          <div class="details-body">
+            <ol style="margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-xs); font-size: 0.9375rem;">
+              <li><strong>Nyatakan tujuan pengujian audit</strong> — memverifikasi kewajaran saldo akun (mis. Piutang Usaha).</li>
+              <li><strong>Putuskan apakah sampling audit berlaku</strong> — tidak berlaku jika auditor menguji 100% item di atas ambang tertentu dan mengabaikan sisanya yang tidak material.</li>
+              <li><strong>Definisikan salah saji</strong> — setiap kesalahan moneter klien pada unit yang disampel (dibedakan dari <em>timing differences</em>).</li>
+              <li><strong>Definisikan populasi</strong> — seluruh item pembentuk populasi dolar tercatat (<em>recorded dollar population</em>).</li>
+              <li><strong>Definisikan unit sampling</strong> — unit fisik (Nonstatistik/Variables) atau individu $1 (MUS).</li>
+              <li><strong>Tetapkan Tolerable Misstatement (TM)</strong> — alokasi <em>performance materiality</em> ke prosedur sampling tertentu.</li>
+              <li><strong>Tetapkan ARIA (dan ARIR untuk Variables)</strong> — tingkat risiko penerimaan keliru yang dapat diterima berdasarkan Model Risiko Audit.</li>
+              <li><strong>Estimasi salah saji dalam populasi</strong> — berdasarkan pengalaman tahun lalu, IR, CR, serta hasil pengujian transaksi dan analitis.</li>
+              <li><strong>Tentukan ukuran sampel awal</strong> — via pertimbangan Tabel 17-3 (Nonstatistik), rumus <code>CF / (TM ÷ BV)</code> (MUS), atau rumus varians (Variables).</li>
+              <li><strong>Pilih sampel</strong> — acak/haphazard/stratified (Nonstatistik), PPS (MUS), atau probabilistik berstrata (Variables).</li>
+              <li><strong>Laksanakan prosedur audit</strong> — konfirmasi piutang, prosedur alternatif nonrespons, dan rekonsiliasi selisih.</li>
+              <li><strong>Generalisasi dari sampel ke populasi</strong> — hitung <em>Point Estimate</em>, <em>Upper Misstatement Bound</em>, atau <em>Confidence Limits</em>.</li>
+              <li><strong>Analisis salah saji</strong> — identifikasi penyebab (kegagalan kontrol atau kecurangan) dan nilai dampak terhadap Model Risiko Audit.</li>
+              <li><strong>Putuskan keberterimaan populasi</strong> — bandingkan hasil terhadap TM; jika ditolak, eksekusi salah satu dari 6 opsi tindakan korektif.</li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="carbon-details">
+          <summary>
+            <span>Glosarium Istilah Kunci Bab 17 (ARIA, ARIR, ARO, Basic Precision, PPS, UMB)</span>
+            <span class="mono-label">Buka Rincian</span>
+          </summary>
+          <div class="details-body">
+            <dl style="margin: 0; display: grid; gap: var(--space-sm); font-size: 0.9375rem;">
+              <div><dt><strong>ARIA (Acceptable Risk of Incorrect Acceptance)</strong></dt><dd style="margin: 0; color: var(--on-surface-variant);">Risiko bahwa sampel mendukung kesimpulan saldo akun tidak salah saji material padahal sebenarnya salah saji material.</dd></div>
+              <div><dt><strong>ARIR (Acceptable Risk of Incorrect Rejection)</strong></dt><dd style="margin: 0; color: var(--on-surface-variant);">Risiko pada Variables Sampling bahwa sampel menyimpulkan saldo salah saji material padahal sebenarnya tidak (risiko efisiensi).</dd></div>
+              <div><dt><strong>ARO (Acceptable Risk of Overreliance)</strong></dt><dd style="margin: 0; color: var(--on-surface-variant);">Risiko pada pengujian pengendalian (Fase II) bahwa auditor menyimpulkan pengendalian efektif padahal tidak efektif; menentukan besaran CR dan ARIA.</dd></div>
+              <div><dt><strong>Basic Precision &amp; Upper Misstatement Bound (UMB)</strong></dt><dd style="margin: 0; color: var(--on-surface-variant);">Pada MUS, Basic Precision adalah batas salah saji dasar (<code>CF₀ × Interval</code>) saat tidak ada salah saji ditemukan; UMB menjumlahkan Basic Precision, Projected Misstatement, dan Incremental Allowance.</dd></div>
+              <div><dt><strong>Probability Proportional to Size (PPS)</strong></dt><dd style="margin: 0; color: var(--on-surface-variant);">Metode pemilihan sampel MUS di mana probabilitas terpilihnya suatu akun proporsional terhadap besarnya nilai dolar saldo akun tersebut.</dd></div>
+            </dl>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <strong>Sumber Materi:</strong> Arens, A. A., Elder, R. J., Beasley, M. S., &amp; Hogan, C. E. (2023). <em>Auditing and Assurance Services: An Integrated Approach</em> (18th Global Edition), Chapter 17: <em>Audit Sampling for Tests of Details of Balances</em> (hlm. 609–648), serta keterkaitan dengan Model Risiko Audit (Bab 9) dan Metodologi Pengujian Saldo (Bab 13 &amp; 16).
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. DATA ARSITEKTUR SIMPUL (Template literals only — zero quote risks)
+    // =========================================================================
+    const ARCH_NODE_ORDER = [
+      'risk-ir', 'risk-aro', 'risk-arm', 'risk-aria',
+      'steps-1-4', 'steps-6-7',
+      'branch-nonstat', 'branch-mus', 'branch-var',
+      'step-10', 'step-11', 'step-12', 'step-13',
+      'step-14-gate', 'step-14-pass', 'step-14-reject', 'loop-actions'
+    ];
+
+    const ARCH_NODES = {
+      'risk-ir': {
+        code: `ZONA 0 · INPUT FASE I`,
+        title: `Acceptable Audit Risk (AAR) & Inherent Risk (IR)`,
+        desc: `Sebelum merancang sampel pengujian rincian saldo, auditor menetapkan AAR (risiko bersedia menerima salah saji material setelah opini wajar diterbitkan) dan menilai Inherent Risk (kerentanan saldo terhadap salah saji sebelum mempertimbangkan pengendalian internal).`,
+        variants: [
+          { cls: `m-nonstat`, label: `Pengaruh ke ARIA`, text: `IR rendah atau AAR lebih tinggi memungkinkan auditor menaikkan ARIA, sehingga ukuran sampel uji rincian saldo berkurang.` }
+        ],
+        example: `Tabel 17-2: Jika risiko kebangkrutan klien rendah (AAR naik) dan salah saji dianggap kecil kemungkinannya (IR rendah), ARIA dinaikkan dan sampel mengecil.`
+      },
+      'risk-aro': {
+        code: `ZONA 0 · FASE II TESTS OF CONTROLS`,
+        title: `Control Risk (CR) & Acceptable Risk of Overreliance (ARO)`,
+        desc: `Interaksi ARO dan ARIA menjadi jembatan utama antara Fase II dan Fase III. Jika pengendalian diyakini efektif, auditor menetapkan CR rendah dan ARO rendah, lalu melakukan Tests of Controls dengan sampel lebih besar. Jika tidak efektif, ARO = 100% dan Tests of Controls dilewati.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Jalur Kontrol Efektif`, text: `Turunkan CR → Turunkan ARO → Lakukan Tests of Controls → Jika memuaskan, naikkan ARIA di Fase III.` },
+          { cls: `m-mus`, label: `Jalur Kontrol Tidak Efektif`, text: `ARO = 100% → Tidak ada Tests of Controls → CR tetap tinggi → ARIA harus rendah → Substantif ekstensif.` }
+        ],
+        example: `Gambar 17-1: Pengujian pengendalian yang memuaskan pada siklus penjualan memungkinkan pengurangan jumlah konfirmasi piutang pada akhir tahun.`
+      },
+      'risk-arm': {
+        code: `ZONA 0 · MODEL RISIKO AUDIT`,
+        title: `Audit Risk Model: PDR = AAR / (IR × CR)`,
+        desc: `Planned Detection Risk (PDR) dihitung dari rasio AAR terhadap kombinasi risiko bawaan dan pengendalian. Model ini mengatur bagaimana keyakinan dari pengujian transaksi (Fase II) dan prosedur analitis mengurangi porsi bukti yang harus diperoleh dari sampel rincian saldo.`,
+        variants: [
+          { cls: `m-mus`, label: `Posisi MUS & Variables`, text: `MUS dan Variables Sampling merupakan alat untuk memenuhi PDR pada level pengujian rincian saldo (Tests of Details of Balances).` }
+        ],
+        example: `Hal. 628: Penurunan CR atau temuan memuaskan pada prosedur analitis substantif menaikkan PDR dan ARIA sehingga mengurangi ukuran sampel MUS.`
+      },
+      'risk-aria': {
+        code: `ZONA 0 · FASE III INPUT`,
+        title: `Penetapan ARIA & Hasil Prosedur Analitis (SAP)`,
+        desc: `Acceptable Risk of Incorrect Acceptance (ARIA) adalah risiko bahwa sampel mendukung kesimpulan saldo tidak salah saji material padahal sebenarnya salah saji material. ARIA merupakan padanan ARO pada pengujian saldo.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Nonstatistik`, text: `Dinyatakan kualitatif (rendah, sedang, tinggi) atau kuantitatif.` },
+          { cls: `m-mus`, label: `MUS`, text: `Dipakai memilih kolom Confidence Factor di Tabel 17-5 (mis. 5% atau 10%).` },
+          { cls: `m-var`, label: `Variables`, text: `Ditambah parameter ARIR (Acceptable Risk of Incorrect Rejection) untuk menjaga efisiensi.` }
+        ],
+        example: `Tabel 17-2: Jika prosedur analitis substantif tidak menemukan fluktuasi tidak wajar, ARIA dapat dinaikkan dan ukuran sampel turun.`
+      },
+      'steps-1-4': {
+        code: `ZONA 1 · FASE 1 (LANGKAH 1–4)`,
+        title: `Tujuan Uji, Keberlakuan Sampling, Salah Saji, & Populasi`,
+        desc: `Langkah 1–4 mendefinisikan ruang lingkup audit saldo: (1) tujuan uji kewajaran saldo, (2) apakah sampling diterapkan (tidak berlaku jika 100% item material diuji), (3) definisi salah saji moneter (bukan timing difference), dan (4) populasi dolar tercatat.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Pengecualian Sampling`, text: `Pada Tabel 17-1, jika auditor menguji seluruh item >$5.000 dan mengabaikan sisa yang tidak material, itu bukan audit sampling.` }
+        ],
+        example: `Tabel 17-1: Populasi tercatat Piutang Usaha berjumlah 40 akun dengan total nilai $207.295.`
+      },
+      'steps-6-7': {
+        code: `ZONA 1 · FASE 1 (LANGKAH 6–7)`,
+        title: `Tolerable Misstatement (TM) & Penetapan ARIA`,
+        desc: `Tolerable Misstatement adalah penerapan performance materiality pada satu prosedur sampling tertentu. Semakin kecil TM atau semakin rendah ARIA yang diinginkan auditor, semakin besar ukuran sampel awal yang harus diambil.`,
+        variants: [
+          { cls: `m-mus`, label: `Rasio TM di MUS`, text: `MUS mengonversi TM menjadi persentase terhadap nilai buku populasi (TM ÷ Recorded Population Value).` },
+          { cls: `m-var`, label: `ARIA + ARIR di Variables`, text: `Hart Lumber menetapkan TM = $21.000, ARIA = 10%, dan ARIR = 25% karena biaya konfirmasi ulang cukup tinggi.` }
+        ],
+        example: `Contoh MUS Hal. 623–624: Populasi $5.000.000 dengan TM $150.000 menghasilkan TM sebagai persentase populasi sebesar 0,03 (3%).`
+      },
+      'branch-nonstat': {
+        code: `ZONA 1 · CABANG A (LANGKAH 5, 8, 9, 10, 12)`,
+        title: `Nonstatistical Sampling (Stratified)`,
+        desc: `Menggunakan unit sampling fisik (saldo pelanggan), stratifikasi manual berdasarkan ukuran dolar, penentuan ukuran sampel lewat pertimbangan profesional faktor Tabel 17-3, dan proyeksi rata-rata tertimbang per stratum.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Rumus Point Estimate per Stratum`, text: `(Salah Saji Sampel ÷ Nilai Tercatat Sampel) × Total Nilai Buku Stratum, lalu dijumlahkan antarstratum.` }
+        ],
+        example: `Tabel 17-1: Stratum 1 diuji 100% ($(2.740)), Stratum 2 proyeksi $1.572, Stratum 3 proyeksi $7.757 → Total Point Estimate = $6.589.`
+      },
+      'branch-mus': {
+        code: `ZONA 1 · CABANG B (LANGKAH 5, 8, 9, 10, 12)`,
+        title: `Monetary Unit Sampling (MUS / PPS)`,
+        desc: `Mendefinisikan unit sampling sebagai satu dolar ($1) individu sehingga akun bersaldo besar otomatis memiliki peluang terpilih lebih tinggi (stratifikasi otomatis). Seleksi dilakukan memakai Probability Proportional to Size (PPS).`,
+        variants: [
+          { cls: `m-mus`, label: `Rumus Perencanaan`, text: `n = Confidence Factor ÷ (TM / Populasi); Interval Sampling = Populasi ÷ n.` },
+          { cls: `m-mus`, label: `Peringatan Keterbatasan`, text: `Saldo nol tidak berpeluang terpilih, saldo negatif perlu perlakuan khusus, dan tidak menguji kelengkapan (completeness).` }
+        ],
+        example: `Hal. 624: Populasi $5.000.000, TM $150.000 (0,03), ARIA 10%, rasio 0,10 → CF 2,77 → n = 93, Interval = $53.763.`
+      },
+      'branch-var': {
+        code: `ZONA 1 · CABANG C (LANGKAH 5, 8, 9, 10, 12)`,
+        title: `Variables Sampling (Difference / Ratio / MPU)`,
+        desc: `Menerapkan teori inferensi statistik distribusi normal terhadap unit fisik. Auditor membutuhkan estimasi awal rata-rata salah saji dan standar deviasi populasi. Menghasilkan interval kepercayaan [LCL, UCL] pada tingkat keyakinan tertentu.`,
+        variants: [
+          { cls: `m-var`, label: `3 Teknik Utama`, text: `Difference Estimation (paling disukai karena sampel lebih kecil), Ratio Estimation, dan Mean-per-Unit Estimation.` }
+        ],
+        example: `Hal. 631: 1.000 akun, n=100, rata-rata salah saji $46 ± $18 (95%) → Interval total populasi [$28.000, $64.000].`
+      },
+      'step-10': {
+        code: `ZONA 2 · FASE 2 (LANGKAH 10)`,
+        title: `Pemilihan Item Sampel dari Populasi`,
+        desc: `Auditor mengekstrak item sampel sesuai metode yang dipilih: pemilihan acak/sistematis/haphazard per stratum (Nonstatistik), PPS memakai interval dolar (MUS), atau pemilihan probabilistik acak/berstrata (Variables).`,
+        variants: [
+          { cls: `m-mus`, label: `PPS Selection`, text: `Setiap item fisik yang mencakup dolar terpilih ikut masuk ke sampel; item lebih besar dari interval pasti terpilih.` }
+        ],
+        example: `Soal 17-29: PPS sistematis dengan titik awal acak 1857 menjamin setiap akun yang melampaui panjang interval selalu terpilih.`
+      },
+      'step-11': {
+        code: `ZONA 2 · FASE 2 (LANGKAH 11)`,
+        title: `Pelaksanaan Prosedur Audit (Konfirmasi & Alternatif)`,
+        desc: `Untuk setiap item sampel, auditor mengirim permintaan konfirmasi (permintaan pertama dan kedua), menjalankan prosedur alternatif bagi nonrespons (cek penerimaan kas setelah tanggal neraca & dokumen pengiriman), dan memisahkan timing differences dari salah saji aktual.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Output Langkah 11`, text: `Nilai Tercatat (Recorded Value) vs Nilai Audit (Audited Value) untuk setiap unit yang diuji.` }
+        ],
+        example: `Tabel 17-1: Dari 19 konfirmasi pada 3 strata ($146.055 tercatat), ditemukan nilai audit $145.666 atau selisih sampel bersih $389.`
+      },
+      'step-12': {
+        code: `ZONA 2 · FASE 3 (LANGKAH 12)`,
+        title: `Generalisasi dari Sampel ke Populasi`,
+        desc: `Auditor tidak boleh berhenti pada salah saji sampel saja ($389 pada Tabel 17-1), melainkan wajib memproyeksikan salah saji ke seluruh populasi dan memperhitungkan allowance for sampling risk.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Nonstatistik`, text: `Point Estimate tertimbang ($6.589) + evaluasi judgmental jarak ke TM.` },
+          { cls: `m-mus`, label: `MUS`, text: `Upper Misstatement Bound = Basic Precision + Projected Misstatement + Incremental Allowance (Tabel 17-10).` },
+          { cls: `m-var`, label: `Variables`, text: `Confidence Limits: LCL = N·(X̄ − Z·SE) dan UCL = N·(X̄ + Z·SE).` }
+        ],
+        example: `Tabel 17-9 (MUS): Dengan 3 salah saji dan Basic Precision $36.000, Upper Misstatement Bound mencapai $51.299.`
+      },
+      'step-13': {
+        code: `ZONA 2 · FASE 3 (LANGKAH 13)`,
+        title: `Analisis Sifat & Penyebab Salah Saji`,
+        desc: `Setiap salah saji dievaluasi penyebabnya (kelalaian, salah potong/cutoff, kegagalan pengendalian internal, atau indikasi fraud). Jika ditemukan kerusakan kontrol sistemik, auditor wajib meninjau kembali CR pada Model Risiko Audit.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Umpan Balik ke Zona 0`, text: `Revisi CR menuntut penurunan ARIA dan penambahan ukuran sampel di seluruh area terdampak.` }
+        ],
+        example: `Hal. 618: Kegagalan mencatat retur penjualan akibat lemahnya pengendalian memaksa auditor menilai ulang Control Risk.`
+      },
+      'step-14-gate': {
+        code: `ZONA 3 · LANGKAH 14 (GERBANG KEPUTUSAN)`,
+        title: `Uji Keberterimaan Populasi terhadap Tolerable Misstatement`,
+        desc: `Titik keputusan akhir: membandingkan proyeksi salah saji plus penyisihan risiko sampling (UMB pada MUS, batas kepercayaan pada Variables, atau TM − Point Estimate pada Nonstatistik) dengan Tolerable Misstatement (TM).`,
+        variants: [
+          { cls: `m-mus`, label: `Aturan MUS`, text: `Diterima jika UMB ≤ TM pada ARIA yang sama.` },
+          { cls: `m-var`, label: `Aturan Variables`, text: `Diterima jika batas kepercayaan atas dan bawah keduanya tidak melampaui ±TM.` }
+        ],
+        example: `Hal. 632: Interval [$28.000, $64.000] diterima bila TM = $100.000, tetapi DITOLAK bila TM = $40.000.`
+      },
+      'step-14-pass': {
+        code: `ZONA 3 · CABANG YA`,
+        title: `Populasi Diterima — Saldo Disajikan Wajar`,
+        desc: `Karena estimasi salah saji termasuk risiko sampling berada di dalam batas Tolerable Misstatement, auditor memiliki keyakinan memadai (1 − ARIA) bahwa saldo akun tidak salah saji secara material.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Tindak Lanjut`, text: `Dokumentasikan kertas kerja, catat salah saji aktual tidak material untuk agregasi akhir (Fase IV), dan tutup pengujian akun.` }
+        ],
+        example: `Hal. 625: Populasi $1.200.000 dengan 0 salah saji menghasilkan UMB = $36.000. Jika TM = $50.000, populasi diterima.`
+      },
+      'step-14-reject': {
+        code: `ZONA 3 · CABANG TIDAK`,
+        title: `Populasi Ditolak — Salah Saji Melampaui TM`,
+        desc: `Batas atas salah saji atau proyeksi plus risiko sampling melampaui Tolerable Misstatement. Auditor tidak dapat menerima saldo tercatat apa adanya dan wajib mengeksekusi Loop Tindakan Korektif.`,
+        variants: [
+          { cls: `m-mus`, label: `Karakteristik MUS`, text: `MUS sering menghasilkan UMB yang sangat konservatif (melampaui TM) ketika ditemukan beberapa salah saji, sehingga memicu perluasan sampel atau koreksi.` }
+        ],
+        example: `Soal 17-33: UMB = $658.500,04 jauh melampaui materialitas → populasi ditolak dan memerlukan penyesuaian atau pengujian tambahan.`
+      },
+      'loop-actions': {
+        code: `ZONA 3 · LOOP TINDAKAN KOREKTIF`,
+        title: `6 Opsi Auditor Saat Populasi Ditolak`,
+        desc: `Ketika populasi ditolak, alur proses tidak berhenti melainkan berputar kembali melalui salah satu dari enam langkah penyelesaian: tunda demi cek offsetting, uji tambahan, perbesar sampel (loop ke Langkah 9–10), minta koreksi klien, minta revisi populasi, atau modifikasi opini.`,
+        variants: [
+          { cls: `m-nonstat`, label: `Mekanisme Loop Perbesar Sampel`, text: `Jika sampel awal representatif, memperbesar n tidak banyak mengubah point estimate namun mempersempit allowance for sampling risk hingga UMB/UCL turun ≤ TM.` }
+        ],
+        example: `Hal. 618–620 & Soal 17-27: Klien bersedia mengoreksi salah saji aktual atau menerima pengujian tambahan agar tetap memperoleh opini wajar tanpa pengecualian.`
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE HELPERS
+    // =========================================================================
+    const appState = {
+      methodFilter: 'all',
+      scenarioMode: 'normal',
+      selectedNode: 'branch-mus'
+    };
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({ ...appState });
+        } catch (e) {
+          // Ignore sandbox persistence errors gracefully
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE DIAGRAM CONTROLS (Hoisted function declarations)
+    // =========================================================================
+    function applyDiagramVisuals() {
+      const nodes = document.querySelectorAll('.arch-node');
+      const edges = document.querySelectorAll('.flow-edge');
+
+      nodes.forEach((el) => {
+        const id = el.getAttribute('data-node');
+        const methods = (el.getAttribute('data-methods') || 'all').split(',');
+        const scens = (el.getAttribute('data-scen') || 'normal').split(',');
+
+        let active = true;
+        if (appState.methodFilter !== 'all' && !methods.includes('all') && !methods.includes(appState.methodFilter)) {
+          active = false;
+        }
+        if (appState.scenarioMode !== 'normal' && !scens.includes(appState.scenarioMode)) {
+          active = false;
+        }
+
+        el.classList.toggle('is-dimmed', !active);
+        el.classList.toggle('is-selected', id === appState.selectedNode);
+      });
+
+      edges.forEach((el) => {
+        const methods = (el.getAttribute('data-methods') || 'all').split(',');
+        const scens = (el.getAttribute('data-scen') || 'normal').split(',');
+
+        let active = true;
+        if (appState.methodFilter !== 'all' && !methods.includes('all') && !methods.includes(appState.methodFilter)) {
+          active = false;
+        }
+        if (appState.scenarioMode !== 'normal' && !scens.includes(appState.scenarioMode)) {
+          active = false;
+        }
+        el.classList.toggle('is-dimmed', !active);
+      });
+    }
+
+    function renderInspector() {
+      const data = ARCH_NODES[appState.selectedNode];
+      if (!data) return;
+
+      const idx = ARCH_NODE_ORDER.indexOf(appState.selectedNode);
+      const badgeEl = document.getElementById('insp-badge');
+      const codeEl = document.getElementById('insp-code');
+      const titleEl = document.getElementById('insp-title');
+      const descEl = document.getElementById('insp-desc');
+      const varEl = document.getElementById('insp-variants');
+      const exEl = document.getElementById('insp-example');
+      const prevBtn = document.getElementById('btn-prev-node');
+      const nextBtn = document.getElementById('btn-next-node');
+
+      if (badgeEl) badgeEl.textContent = `Inspektor Simpul (${idx + 1} / ${ARCH_NODE_ORDER.length})`;
+      if (codeEl) codeEl.textContent = data.code;
+      if (titleEl) titleEl.textContent = data.title;
+      if (descEl) descEl.textContent = data.desc;
+      if (exEl) exEl.textContent = data.example;
+
+      if (varEl) {
+        varEl.innerHTML = data.variants.map((v) => `
+          <div class="method-pill-block ${v.cls}">
+            <span class="mono-label">${v.label}</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem;">${v.text}</p>
+          </div>
+        `).join('');
+      }
+
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= ARCH_NODE_ORDER.length - 1;
+    }
+
+    function setMethodFilter(method) {
+      appState.methodFilter = method;
+      ['all', 'nonstat', 'mus', 'var'].forEach((m) => {
+        const btn = document.getElementById(`filter-${m}`);
+        if (btn) btn.classList.toggle('is-active', m === method);
+      });
+      if (method === 'nonstat') appState.selectedNode = 'branch-nonstat';
+      if (method === 'mus') appState.selectedNode = 'branch-mus';
+      if (method === 'var') appState.selectedNode = 'branch-var';
+
+      applyDiagramVisuals();
+      renderInspector();
+      persistState();
+    }
+
+    function setScenarioMode(mode) {
+      appState.scenarioMode = mode;
+      ['normal', 'weak', 'reject'].forEach((s) => {
+        const btn = document.getElementById(`scen-${s}`);
+        if (btn) btn.classList.toggle('is-active', s === mode);
+      });
+      if (mode === 'weak') appState.selectedNode = 'risk-aro';
+      if (mode === 'reject') appState.selectedNode = 'loop-actions';
+      if (mode === 'normal') appState.selectedNode = 'step-14-pass';
+
+      applyDiagramVisuals();
+      renderInspector();
+      persistState();
+    }
+
+    function selectArchNode(nodeId) {
+      if (!ARCH_NODES[nodeId]) return;
+      appState.selectedNode = nodeId;
+      applyDiagramVisuals();
+      renderInspector();
+      persistState();
+    }
+
+    function stepArchNode(delta) {
+      const idx = ARCH_NODE_ORDER.indexOf(appState.selectedNode);
+      const nextIdx = Math.max(0, Math.min(ARCH_NODE_ORDER.length - 1, idx + delta));
+      selectArchNode(ARCH_NODE_ORDER[nextIdx]);
+    }
+
+    function handleNodeKey(event, nodeId) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectArchNode(nodeId);
+      }
+    }
+
+    // =========================================================================
+    // 4. ARO <-> ARIA RISK ENGINE
+    // =========================================================================
+    function updateRiskModel() {
+      const ctrlEl = document.getElementById('sel-control-strategy');
+      const irEl = document.getElementById('sel-ir');
+      const aarEl = document.getElementById('sel-aar');
+      const sapEl = document.getElementById('sel-sap');
+      if (!ctrlEl || !irEl || !aarEl || !sapEl) return;
+
+      const ctrl = ctrlEl.value;
+      const ir = parseFloat(irEl.value);
+      const aar = parseFloat(aarEl.value);
+      const sap = sapEl.value;
+
+      let cr = 0.20;
+      let aroLabel = `5%`;
+      let aroNote = `Uji Kontrol Intensif`;
+      let crNote = `Pengendalian Efektif`;
+      let tocPct = 80;
+      let tocLabel = `Besar`;
+
+      if (ctrl === 'moderate') {
+        cr = 0.50;
+        aroLabel = `10%`;
+        aroNote = `Uji Kontrol Moderat`;
+        crNote = `Efektif Sebagian`;
+        tocPct = 50;
+        tocLabel = `Sedang`;
+      } else if (ctrl === 'ineffective') {
+        cr = 1.00;
+        aroLabel = `100%`;
+        aroNote = `Lewati Tests of Controls`;
+        crNote = `Risiko Kontrol Maksimum`;
+        tocPct = 0;
+        tocLabel = `0 (Nihil)`;
+      }
+
+      let rawPdr = (aar / (ir * cr)) * 100;
+      if (rawPdr > 100) rawPdr = 100;
+
+      // SAP adjustment to effective ARIA (discrete standard buckets: 5%, 10%, 15%, 20%, 25%, 30%, 50%)
+      let sapMult = sap === 'good' ? 1.15 : (sap === 'neutral' ? 0.85 : 0.60);
+      let ariaScore = rawPdr * sapMult;
+
+      let ariaPct = 5;
+      if (ariaScore >= 85) ariaPct = 50;
+      else if (ariaScore >= 60) ariaPct = 35;
+      else if (ariaScore >= 45) ariaPct = 25;
+      else if (ariaScore >= 30) ariaPct = 20;
+      else if (ariaScore >= 18) ariaPct = 10;
+      else ariaPct = 5;
+
+      // Substantive sample inverse to ARIA
+      const substPct = Math.max(18, Math.min(95, Math.round(105 - ariaPct * 1.7)));
+      const substLabel = substPct >= 75 ? `Ekstensif` : (substPct >= 45 ? `Moderat` : `Ringkas`);
+
+      const formulaEl = document.getElementById('arm-formula-display');
+      const tagEl = document.getElementById('arm-strategy-tag');
+      const outAro = document.getElementById('out-aro');
+      const outAroNote = document.getElementById('out-aro-note');
+      const outCr = document.getElementById('out-cr');
+      const outCrNote = document.getElementById('out-cr-note');
+      const outAria = document.getElementById('out-aria');
+      const outAriaNote = document.getElementById('out-aria-note');
+      const barToc = document.getElementById('bar-toc');
+      const lblToc = document.getElementById('lbl-toc');
+      const barAria = document.getElementById('bar-aria');
+      const lblAria = document.getElementById('lbl-aria');
+      const barSubst = document.getElementById('bar-subst');
+      const lblSubst = document.getElementById('lbl-subst');
+      const narEl = document.getElementById('risk-narrative');
+
+      if (formulaEl) {
+        formulaEl.textContent = `PDR = ${Math.round(aar * 100)}% / (${Math.round(ir * 100)}% × ${Math.round(cr * 100)}%) = ${rawPdr.toFixed(1)}%`;
+      }
+      if (tagEl) {
+        tagEl.textContent = ctrl === 'ineffective'
+          ? `ARO 100% → Tanpa TOC → Substantif Ekstensif`
+          : `Pengendalian Diandalkan → ARIA ${ariaPct}%`;
+        tagEl.className = ctrl === 'ineffective' ? `tag tag-fail` : `tag tag-pass`;
+      }
+
+      if (outAro) outAro.textContent = aroLabel;
+      if (outAroNote) outAroNote.textContent = aroNote;
+      if (outCr) outCr.textContent = `${Math.round(cr * 100)}%`;
+      if (outCrNote) outCrNote.textContent = crNote;
+      if (outAria) outAria.textContent = `${ariaPct}%`;
+      if (outAriaNote) outAriaNote.textContent = ariaPct >= 20 ? `Boleh Lebih Tinggi` : `Harus Ketat (Rendah)`;
+
+      if (barToc) barToc.style.width = `${tocPct}%`;
+      if (lblToc) lblToc.textContent = tocLabel;
+      if (barAria) barAria.style.width = `${Math.min(100, ariaPct * 2)}%`;
+      if (lblAria) lblAria.textContent = `${ariaPct}%`;
+      if (barSubst) barSubst.style.width = `${substPct}%`;
+      if (lblSubst) lblSubst.textContent = substLabel;
+
+      if (narEl) {
+        if (ctrl === 'ineffective') {
+          narEl.textContent = `Karena auditor tidak mengandalkan pengendalian internal (ARO = 100%), tidak ada sampel Tests of Controls yang diambil dan CR ditetapkan 100%. Akibatnya, ARIA harus diturunkan menjadi ${ariaPct}%, yang memaksa ukuran sampel Tests of Details of Balances menjadi ${substLabel.toLowerCase()}.`;
+        } else {
+          narEl.textContent = `Dengan menetapkan ARO ${aroLabel} dan membuktikan efektivitas pengendalian melalui Tests of Controls (CR = ${Math.round(cr * 100)}%), auditor memperoleh keyakinan awal sehingga ARIA dapat dinaikkan ke ${ariaPct}%. Kebutuhan sampel pengujian substantif akhir menjadi ${substLabel.toLowerCase()}.`;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. LABORATORY: MUS, NONSTATISTICAL, VARIABLES
+    // =========================================================================
+
+    // Table 17-5 Confidence Factors lookup
+    const TABLE_17_5 = {
+      '0.00': { '5': 3.00, '10': 2.31, '15': 1.90, '20': 1.61 },
+      '0.05': { '5': 3.31, '10': 2.52, '15': 2.06, '20': 1.74 },
+      '0.10': { '5': 3.68, '10': 2.77, '15': 2.25, '20': 1.89 },
+      '0.20': { '5': 4.63, '10': 3.41, '15': 2.73, '20': 2.26 },
+      '0.30': { '5': 6.00, '10': 4.33, '15': 3.41, '20': 2.77 }
+    };
+
+    // Table 17-10 Incremental factors at 5% ARIA
+    const INC_FACTORS_5 = [1.75, 1.55, 1.46];
+
+    function fmtUsd(val) {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}$${Math.round(Math.abs(val)).toLocaleString('id-ID')}`;
+    }
+
+    function loadMusPreset(preset) {
+      const bv = document.getElementById('mus-bv');
+      const tm = document.getElementById('mus-tm');
+      const aria = document.getElementById('mus-aria');
+      const ratio = document.getElementById('mus-ratio');
+      const errs = document.getElementById('mus-errors');
+      if (!bv || !tm || !aria || !ratio || !errs) return;
+
+      if (preset === 'plan') {
+        bv.value = 5000000;
+        tm.value = 150000;
+        aria.value = '10';
+        ratio.value = '0.10';
+        errs.value = '0';
+      } else if (preset === 'zero') {
+        bv.value = 1200000;
+        tm.value = 50000;
+        aria.value = '5';
+        ratio.value = '0.00';
+        errs.value = '0';
+      } else if (preset === 'three') {
+        bv.value = 1200000;
+        tm.value = 50000;
+        aria.value = '5';
+        ratio.value = '0.00';
+        errs.value = '3';
+      }
+      calcMUS();
+    }
+
+    function calcMUS() {
+      const bvEl = document.getElementById('mus-bv');
+      const tmEl = document.getElementById('mus-tm');
+      const ariaEl = document.getElementById('mus-aria');
+      const ratioEl = document.getElementById('mus-ratio');
+      const errEl = document.getElementById('mus-errors');
+      if (!bvEl || !tmEl || !ariaEl || !ratioEl || !errEl) return;
+
+      const bv = Math.max(10000, parseFloat(bvEl.value) || 1200000);
+      const tm = Math.max(1000, parseFloat(tmEl.value) || 50000);
+      const aria = ariaEl.value;
+      const ratio = ratioEl.value;
+      const numErrors = parseInt(errEl.value, 10) || 0;
+
+      const cf = (TABLE_17_5[ratio] && TABLE_17_5[ratio][aria]) ? TABLE_17_5[ratio][aria] : 3.00;
+      const tmPct = tm / bv;
+      const n = Math.max(1, Math.ceil(cf / tmPct));
+      const interval = bv / n;
+
+      // Basic Precision uses CF_0 (at 5% ARIA per Table 17-10 = 3.00, or CF_0 of chosen ARIA)
+      const cfZero = TABLE_17_5['0.00'][aria] || 3.00;
+      const basicPrecision = cfZero * interval;
+
+      // Ranked taintings from scenario
+      let taintings = [];
+      if (numErrors === 1) taintings = [0.25];
+      if (numErrors === 2) taintings = [0.40, 0.20];
+      if (numErrors === 3) taintings = [0.50, 0.30, 0.10];
+
+      let projected = 0;
+      let incremental = 0;
+      taintings.forEach((t, idx) => {
+        const pm = t * interval;
+        projected += pm;
+        const incFactor = INC_FACTORS_5[idx] || 1.36;
+        incremental += pm * incFactor;
+      });
+
+      const umb = basicPrecision + projected + incremental;
+      const accepted = umb <= tm;
+
+      const outCf = document.getElementById('mus-out-cf');
+      const outN = document.getElementById('mus-out-n');
+      const outInt = document.getElementById('mus-out-int');
+      const outUmb = document.getElementById('mus-out-umb');
+      const rowBp = document.getElementById('mus-row-bp');
+      const lblBp = document.getElementById('mus-lbl-bp');
+      const rowPm = document.getElementById('mus-row-pm');
+      const lblInc = document.getElementById('mus-lbl-inc');
+      const rowInc = document.getElementById('mus-row-inc');
+      const rowCmp = document.getElementById('mus-row-cmp');
+      const banner = document.getElementById('mus-decision-banner');
+
+      if (outCf) outCf.textContent = cf.toFixed(2);
+      if (outN) outN.textContent = n;
+      if (outInt) outInt.textContent = fmtUsd(interval);
+      if (outUmb) outUmb.textContent = fmtUsd(umb);
+
+      if (lblBp) lblBp.textContent = `Basic Precision (CF₀ = ${cfZero.toFixed(2)} × Sampling Interval)`;
+      if (rowBp) rowBp.textContent = fmtUsd(basicPrecision);
+      if (rowPm) rowPm.textContent = fmtUsd(projected);
+      if (lblInc) {
+        lblInc.textContent = aria === '5'
+          ? `Incremental Allowance for Sampling Risk (Tabel 17-10, ARIA 5%)`
+          : `Incremental Allowance for Sampling Risk (patokan Tabel 17-10 ARIA 5%)`;
+      }
+      if (rowInc) rowInc.textContent = fmtUsd(incremental);
+      if (rowCmp) rowCmp.innerHTML = `<strong>${fmtUsd(umb)} vs ${fmtUsd(tm)}</strong>`;
+
+      if (banner) {
+        banner.className = `decision-banner ${accepted ? 'is-accepted' : 'is-rejected'}`;
+        banner.innerHTML = accepted
+          ? `<strong>KEPUTUSAN: POPULASI DITERIMA (UMB ≤ TM)</strong><span>Upper Misstatement Bound sebesar ${fmtUsd(umb)} tidak melampaui Tolerable Misstatement (${fmtUsd(tm)}). Risiko bahwa salah saji melebihi batas berada di bawah ${aria}%.</span>`
+          : `<strong>KEPUTUSAN: POPULASI DITOLAK → MASUK LOOP KOREKTIF (UMB &gt; TM)</strong><span>Upper Misstatement Bound (${fmtUsd(umb)}) melampaui Tolerable Misstatement (${fmtUsd(tm)}) sebesar ${fmtUsd(umb - tm)}. Eksekusi salah satu dari 6 opsi (perbesar sampel, sesuaikan saldo, atau uji tambahan).</span>`;
+      }
+    }
+
+    // Nonstatistical Dual-Input Sync
+    function syncNsFromSlider(val) {
+      const numEl = document.getElementById('ns-tm-num');
+      if (numEl) numEl.value = val;
+      calcNonstat();
+    }
+    function syncNsFromNumber(val) {
+      const sliderEl = document.getElementById('ns-tm-slider');
+      if (sliderEl) sliderEl.value = val;
+      calcNonstat();
+    }
+
+    function calcNonstat() {
+      const numEl = document.getElementById('ns-tm-num');
+      const outTm = document.getElementById('ns-out-tm');
+      const outGap = document.getElementById('ns-out-gap');
+      const banner = document.getElementById('ns-decision-banner');
+      if (!numEl || !outTm || !outGap || !banner) return;
+
+      const pe = 6589;
+      const tm = Math.max(1000, parseFloat(numEl.value) || 15000);
+      const gap = tm - pe;
+
+      outTm.textContent = fmtUsd(tm);
+      outGap.textContent = fmtUsd(gap);
+
+      if (gap <= 0) {
+        banner.className = `decision-banner is-rejected`;
+        banner.innerHTML = `<strong>KEPUTUSAN: POPULASI DITOLAK (Point Estimate ≥ TM)</strong><span>Point Estimate (${fmtUsd(pe)}) sudah melampaui Tolerable Misstatement (${fmtUsd(tm)}). Tidak ada ruang tersisa untuk risiko sampling — masuk ke Loop Tindakan Korektif.</span>`;
+      } else if (gap < 5000) {
+        banner.className = `decision-banner is-caution`;
+        banner.innerHTML = `<strong>WASPADA: ALLOWANCE TERLALU SEMPIT (${fmtUsd(gap)})</strong><span>Meskipun Point Estimate (${fmtUsd(pe)}) di bawah TM (${fmtUsd(tm)}), sisa allowance (${fmtUsd(gap)}) terlalu kecil untuk menjamin risiko sampling dengan sampel n=19. Pertimbangkan memperbesar sampel (Opsi 3).</span>`;
+      } else {
+        banner.className = `decision-banner is-accepted`;
+        banner.innerHTML = `<strong>KEPUTUSAN: POPULASI DAPAT DITERIMA</strong><span>Calculated Allowance for Sampling Risk (${fmtUsd(gap)}) dinilai memadai di atas Point Estimate (${fmtUsd(pe)}) mengingat Stratum 1 ($88.955) telah diaudit 100%.</span>`;
+      }
+    }
+
+    // Variables Sampling Calculator
+    function loadVarPreset(preset) {
+      const pop = document.getElementById('var-pop');
+      const mean = document.getElementById('var-mean');
+      const prec = document.getElementById('var-prec');
+      const tm = document.getElementById('var-tm');
+      if (!pop || !mean || !prec || !tm) return;
+
+      pop.value = 1000;
+      mean.value = 46;
+      prec.value = 18;
+      tm.value = preset === 'pass' ? 100000 : 40000;
+      calcVar();
+    }
+
+    function calcVar() {
+      const popEl = document.getElementById('var-pop');
+      const meanEl = document.getElementById('var-mean');
+      const precEl = document.getElementById('var-prec');
+      const tmEl = document.getElementById('var-tm');
+      if (!popEl || !meanEl || !precEl || !tmEl) return;
+
+      const N = Math.max(10, parseFloat(popEl.value) || 1000);
+      const mean = Math.max(0, parseFloat(meanEl.value) || 46);
+      const prec = Math.max(1, parseFloat(precEl.value) || 18);
+      const tm = Math.max(1000, parseFloat(tmEl.value) || 100000);
+
+      const pe = N * mean;
+      const lcl = N * (mean - prec);
+      const ucl = N * (mean + prec);
+      const accepted = Math.abs(lcl) <= tm && Math.abs(ucl) <= tm;
+
+      const outLcl = document.getElementById('var-out-lcl');
+      const outPe = document.getElementById('var-out-pe');
+      const outUcl = document.getElementById('var-out-ucl');
+      const banner = document.getElementById('var-decision-banner');
+
+      if (outLcl) outLcl.textContent = fmtUsd(lcl);
+      if (outPe) outPe.textContent = fmtUsd(pe);
+      if (outUcl) outUcl.textContent = fmtUsd(ucl);
+
+      // Update SVG Confidence Interval Bar
+      const maxScale = Math.max(tm, ucl, 10000) * 1.15;
+      const toX = (val) => 30 + (Math.max(0, val) / maxScale) * 460;
+      const xLcl = toX(lcl);
+      const xPe = toX(pe);
+      const xUcl = toX(ucl);
+      const xTm = toX(tm);
+
+      const barEl = document.getElementById('var-ci-bar');
+      const ptEl = document.getElementById('var-ci-point');
+      const tmLine = document.getElementById('var-tm-line');
+      const tmTxt = document.getElementById('var-tm-txt');
+      const lclTxt = document.getElementById('var-lcl-txt');
+      const uclTxt = document.getElementById('var-ucl-txt');
+
+      if (barEl) {
+        barEl.setAttribute('x', xLcl.toFixed(1));
+        barEl.setAttribute('width', Math.max(4, xUcl - xLcl).toFixed(1));
+        barEl.setAttribute('fill', accepted ? 'var(--tertiary-container)' : 'var(--error-container)');
+        barEl.setAttribute('stroke', accepted ? 'var(--tertiary)' : 'var(--error)');
+      }
+      if (ptEl) {
+        ptEl.setAttribute('cx', xPe.toFixed(1));
+        ptEl.setAttribute('fill', accepted ? 'var(--tertiary)' : 'var(--error)');
+      }
+      if (tmLine) {
+        tmLine.setAttribute('x1', xTm.toFixed(1));
+        tmLine.setAttribute('x2', xTm.toFixed(1));
+      }
+      if (tmTxt) {
+        tmTxt.setAttribute('x', xTm.toFixed(1));
+        tmTxt.textContent = `TM ${fmtUsd(tm)}`;
+      }
+      if (lclTxt) {
+        lclTxt.setAttribute('x', xLcl.toFixed(1));
+        lclTxt.textContent = fmtUsd(lcl);
+      }
+      if (uclTxt) {
+        uclTxt.setAttribute('x', xUcl.toFixed(1));
+        uclTxt.textContent = fmtUsd(ucl);
+      }
+
+      if (banner) {
+        banner.className = `decision-banner ${accepted ? 'is-accepted' : 'is-rejected'}`;
+        banner.innerHTML = accepted
+          ? `<strong>KEPUTUSAN: POPULASI DITERIMA (UCL ≤ TM)</strong><span>Seluruh interval kepercayaan 95% [${fmtUsd(lcl)}, ${fmtUsd(ucl)}] berada di bawah Tolerable Misstatement (${fmtUsd(tm)}).</span>`
+          : `<strong>KEPUTUSAN: POPULASI DITOLAK → LOOP KOREKTIF (UCL &gt; TM)</strong><span>Batas kepercayaan atas (${fmtUsd(ucl)}) melampaui Tolerable Misstatement (${fmtUsd(tm)}). Auditor wajib memperbesar sampel (menurunkan SE) atau meminta penyesuaian klien.</span>`;
+      }
+    }
+
+    // =========================================================================
+    // 6. INITIALIZATION
+    // =========================================================================
+    async function initArtifact() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            if (saved.methodFilter) appState.methodFilter = saved.methodFilter;
+            if (saved.scenarioMode) appState.scenarioMode = saved.scenarioMode;
+            if (saved.selectedNode && ARCH_NODES[saved.selectedNode]) appState.selectedNode = saved.selectedNode;
+          }
+        } catch (e) {
+          // Proceed with default state
+        }
+      }
+
+      // Sync UI controls from initial/restored state
+      ['all', 'nonstat', 'mus', 'var'].forEach((m) => {
+        const btn = document.getElementById(`filter-${m}`);
+        if (btn) btn.classList.toggle('is-active', m === appState.methodFilter);
+      });
+      ['normal', 'weak', 'reject'].forEach((s) => {
+        const btn = document.getElementById(`scen-${s}`);
+        if (btn) btn.classList.toggle('is-active', s === appState.scenarioMode);
+      });
+
+      applyDiagramVisuals();
+      renderInspector();
+      updateRiskModel();
+      calcMUS();
+      calcNonstat();
+      calcVar();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initArtifact);
+  </script>
+</body>
+</html>
